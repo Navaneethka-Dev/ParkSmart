@@ -295,28 +295,36 @@ public class BookingsController : Controller
     private async Task PopulateBookingContextAsync(CreateBookingViewModel model, string userId, CancellationToken ct)
     {
         var slot = await _db.ParkingSlots
-            .Include(s => s.ParkingLocation!)
-                .ThenInclude(l => l.Slots.OrderBy(x => x.SlotNumber))
             .AsNoTracking()
             .FirstOrDefaultAsync(s => s.Id == model.ParkingSlotId, ct);
 
-        if (slot?.ParkingLocation is not null)
+        var locationId = slot?.ParkingLocationId ?? model.ParkingLocationId;
+        var location = await _db.ParkingLocations
+            .Include(l => l.Slots.OrderBy(x => x.SlotNumber))
+            .AsNoTracking()
+            .FirstOrDefaultAsync(l => l.Id == locationId, ct);
+
+        if (location is not null)
         {
-            model.ParkingLocationId = slot.ParkingLocationId;
-            model.LocationName = slot.ParkingLocation.Name;
-            model.LocationAddress = slot.ParkingLocation.Address;
-            model.SlotNumber = slot.SlotNumber;
-            model.FloorOrZone = slot.FloorOrZone;
-            model.SlotType = slot.SlotType;
-            model.HourlyRate = slot.EffectiveHourlyRate;
-            model.AvailableSlots = slot.ParkingLocation.Slots.Select(s => new SlotGridItem
+            var activeSlot = slot ?? location.Slots.FirstOrDefault(s => s.Id == model.ParkingSlotId);
+            model.ParkingLocationId = location.Id;
+            model.LocationName = location.Name;
+            model.LocationAddress = location.Address;
+            if (activeSlot is not null)
+            {
+                model.SlotNumber = activeSlot.SlotNumber;
+                model.FloorOrZone = activeSlot.FloorOrZone;
+                model.SlotType = activeSlot.SlotType;
+                model.HourlyRate = activeSlot.PricePerHourOverride ?? location.PricePerHour;
+            }
+            model.AvailableSlots = location.Slots.Select(s => new SlotGridItem
             {
                 Id = s.Id,
                 SlotNumber = s.SlotNumber,
                 FloorOrZone = s.FloorOrZone,
                 SlotType = s.SlotType,
                 BaseStatus = s.Status,
-                EffectivePrice = s.PricePerHourOverride ?? slot.ParkingLocation.PricePerHour
+                EffectivePrice = s.PricePerHourOverride ?? location.PricePerHour
             }).ToList();
         }
 
