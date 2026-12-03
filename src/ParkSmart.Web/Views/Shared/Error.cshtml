@@ -1,0 +1,16 @@
+@model ErrorViewModel
+@{
+    ViewData["Title"] = "Error";
+}
+
+<div class="container py-5">
+    <div class="ps-card p-5 text-center mx-auto" style="max-width: 580px;">
+        <h1 class="text-danger fw-bold mb-3">Unexpected Error</h1>
+        <p class="text-muted mb-3">An error occurred while processing your request. Please try again or return to the home page.</p>
+        @if (Model.ShowRequestId)
+        {
+            <p class="small text-muted"><strong>Request ID:</strong> <code>@Model.RequestId</code></p>
+        }
+        <a asp-controller="Home" asp-action="Index" class="btn btn-navy mt-2 px-4">Return Home</a>
+    </div>
+</div>

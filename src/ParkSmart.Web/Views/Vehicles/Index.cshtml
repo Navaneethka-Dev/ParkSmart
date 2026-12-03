@@ -1,0 +1,48 @@
+@model IEnumerable<Vehicle>
+@{
+    ViewData["Title"] = "My Vehicles";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">My Vehicles</h1>
+            <p class="text-muted mb-0">Save your vehicles for fast one-click parking slot reservations.</p>
+        </div>
+        <a asp-action="Create" class="btn btn-emerald mt-2 mt-md-0">+ Add Vehicle</a>
+    </div>
+
+    @if (!Model.Any())
+    {
+        <div class="ps-card p-5 text-center">
+            <h5 class="fw-bold mb-2">No vehicles registered yet</h5>
+            <p class="text-muted mb-3">Add your car, SUV, EV, or two-wheeler to speed up bookings.</p>
+            <a asp-action="Create" class="btn btn-navy">Add First Vehicle</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var v in Model)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="ps-card p-4 h-100 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-primary-subtle text-primary">@v.VehicleType</span>
+                            <small class="text-muted">Added @v.CreatedAt.ToString("MMM dd, yyyy")</small>
+                        </div>
+                        <h4 class="fw-bold mb-1">@v.VehicleNumber</h4>
+                        <p class="text-muted mb-4">@v.VehicleModel</p>
+                        <div class="mt-auto d-flex gap-2">
+                            <a asp-action="Edit" asp-route-id="@v.Id" class="btn btn-sm btn-outline-primary flex-grow-1">Edit</a>
+                            <form asp-action="Delete" asp-route-id="@v.Id" method="post" onsubmit="return confirm('Delete vehicle @v.VehicleNumber?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+

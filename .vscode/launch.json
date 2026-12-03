@@ -2,11 +2,11 @@
     "version": "0.2.0",
     "compounds": [
         {
-            "name": "Run All",
+            "name": "Run SampleApp All",
             "presentation": {
-				"group": "maingroup",
-				"order": 1
-			},
+                "group": "maingroup",
+                "order": 2
+            },
             "configurations": [
                 "BackEnd",
                 "FrontEnd"
@@ -14,6 +14,24 @@
         }
     ],
     "configurations": [
+        {
+            "name": "ParkSmart.Web",
+            "type": "coreclr",
+            "request": "launch",
+            "preLaunchTask": "build parksmart",
+            "program": "${workspaceFolder}/src/ParkSmart.Web/bin/Debug/net10.0/ParkSmart.Web.dll",
+            "args": [],
+            "cwd": "${workspaceFolder}/src/ParkSmart.Web",
+            "stopAtEntry": false,
+            "serverReadyAction": {
+                "action": "openExternally",
+                "pattern": "\\bNow listening on:\\s+(https?://\\S+)",
+                "uriFormat": "%s/"
+            },
+            "env": {
+                "ASPNETCORE_ENVIRONMENT": "Development"
+            }
+        },
         {
             "name": "BackEnd",
             "type": "coreclr",

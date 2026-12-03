@@ -1,0 +1,148 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - ParkSmart</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-lg navbar-dark ps-navbar sticky-top">
+            <div class="container">
+                <a class="navbar-brand d-flex align-items-center gap-2" asp-controller="Home" asp-action="Index">
+                    <svg width="30" height="30" viewBox="0 0 32 32" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+                        <rect width="32" height="32" rx="8" fill="#10B981" />
+                        <path d="M10 23V9H17C19.7614 9 22 11.2386 22 14C22 16.7614 19.7614 19 17 19H13.5V23H10ZM13.5 15.8H16.8C17.9046 15.8 18.8 14.9941 18.8 14C18.8 13.0059 17.9046 12.2 16.8 12.2H13.5V15.8Z" fill="#0B132B" />
+                    </svg>
+                    <span>ParkSmart</span>
+                </a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav" aria-controls="mainNav" aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="collapse navbar-collapse" id="mainNav">
+                    <ul class="navbar-nav me-auto mb-2 mb-lg-0 ms-lg-3 gap-lg-1">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Home" asp-action="Index">Home</a>
+                        </li>
+                        <li class="nav-item">
+                            <a class="nav-link" asp-controller="Locations" asp-action="Index">Find Parking</a>
+                        </li>
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Dashboard" asp-action="Index">Dashboard</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Bookings" asp-action="Index">My Bookings</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" asp-controller="Vehicles" asp-action="Index">My Vehicles</a>
+                            </li>
+                            @if (User.IsInRole(DbSeeder.AdminRole))
+                            {
+                                <li class="nav-item dropdown">
+                                    <a class="nav-link dropdown-toggle text-warning" href="#" role="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                        Admin Panel
+                                    </a>
+                                    <ul class="dropdown-menu">
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="Index">Admin Dashboard</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="Locations">Manage Locations &amp; Slots</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="Bookings">Manage Bookings</a></li>
+                                        <li><a class="dropdown-item" asp-controller="Admin" asp-action="Users">Manage Users</a></li>
+                                    </ul>
+                                </li>
+                            }
+                        }
+                    </ul>
+                    <div class="d-flex align-items-center gap-2">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <a class="btn btn-outline-light btn-sm" asp-controller="Account" asp-action="Profile">Profile</a>
+                            <form asp-controller="Account" asp-action="Logout" method="post" class="d-inline">
+                                <button type="submit" class="btn btn-emerald btn-sm">Sign Out</button>
+                            </form>
+                        }
+                        else
+                        {
+                            <a class="btn btn-outline-light btn-sm px-3" asp-controller="Account" asp-action="Login">Login</a>
+                            <a class="btn btn-emerald btn-sm px-3" asp-controller="Account" asp-action="Register">Register</a>
+                        }
+                    </div>
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <main>
+        @if (TempData["SuccessMessage"] is string okMsg)
+        {
+            <div class="container mt-3">
+                <div class="alert alert-success alert-dismissible fade show shadow-sm" role="alert">
+                    @okMsg
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+        @if (TempData["ErrorMessage"] is string errMsg)
+        {
+            <div class="container mt-3">
+                <div class="alert alert-danger alert-dismissible fade show shadow-sm" role="alert">
+                    @errMsg
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
+                </div>
+            </div>
+        }
+
+        @RenderBody()
+    </main>
+
+    <footer class="ps-footer">
+        <div class="container">
+            <div class="row g-4">
+                <div class="col-md-5">
+                    <h5 class="text-white fw-bold mb-2">ParkSmart</h5>
+                    <p class="small mb-2">Smart Parking Slot Booking and Management System built with ASP.NET Core MVC, Entity Framework Core, and Bootstrap 5.</p>
+                    <p class="small text-secondary mb-0">Developed by K. A. Navaneethraj &middot; Department of IT, Sri Krishna College of Technology (SKCT).</p>
+                </div>
+                <div class="col-6 col-md-3">
+                    <h6 class="text-white fw-semibold mb-2">Navigation</h6>
+                    <ul class="list-unstyled small d-grid gap-1">
+                        <li><a asp-controller="Home" asp-action="Index">Home</a></li>
+                        <li><a asp-controller="Locations" asp-action="Index">Parking Locations</a></li>
+                        <li><a asp-controller="Home" asp-action="Privacy">Privacy &amp; Terms</a></li>
+                        <li><a href="/health">System Health</a></li>
+                    </ul>
+                </div>
+                <div class="col-6 col-md-4">
+                    <h6 class="text-white fw-semibold mb-2">Quick Access</h6>
+                    <ul class="list-unstyled small d-grid gap-1">
+                        @if (User.Identity?.IsAuthenticated == true)
+                        {
+                            <li><a asp-controller="Dashboard" asp-action="Index">User Dashboard</a></li>
+                            <li><a asp-controller="Bookings" asp-action="Index">My Bookings</a></li>
+                            <li><a asp-controller="Vehicles" asp-action="Index">My Vehicles</a></li>
+                        }
+                        else
+                        {
+                            <li><a asp-controller="Account" asp-action="Login">Driver Login</a></li>
+                            <li><a asp-controller="Account" asp-action="Register">Create Account</a></li>
+                        }
+                    </ul>
+                </div>
+            </div>
+            <hr class="border-secondary my-3 opacity-25" />
+            <div class="d-flex flex-wrap justify-content-between small">
+                <span>&copy; @DateTime.UtcNow.Year ParkSmart &middot; Travel &amp; Transport Mobility Suite</span>
+                <span>Powered by .NET 10 &amp; ASP.NET Core</span>
+            </div>
+        </div>
+    </footer>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

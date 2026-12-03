@@ -1,0 +1,21 @@
+@{
+    int code = ViewBag.StatusCode is int c ? c : 404;
+    ViewData["Title"] = code == 404 ? "Page Not Found" : $"Error {code}";
+}
+
+<div class="container py-5">
+    <div class="ps-card p-5 text-center mx-auto" style="max-width: 560px;">
+        <div class="display-3 fw-bold text-primary mb-2">@code</div>
+        <h2 class="fw-bold mb-3">@(code == 404 ? "Parking Page Not Found" : "Something Went Wrong")</h2>
+        <p class="text-muted mb-4">
+            @(code == 404
+                ? "The page or parking resource you requested does not exist or may have been moved."
+                : "An unexpected issue prevented completing your request.")
+        </p>
+        <div class="d-flex justify-content-center gap-2">
+            <a asp-controller="Home" asp-action="Index" class="btn btn-navy px-4">Back to Home</a>
+            <a asp-controller="Locations" asp-action="Index" class="btn btn-emerald px-4">Browse Parking</a>
+        </div>
+    </div>
+</div>
+

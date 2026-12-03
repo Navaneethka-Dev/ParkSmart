@@ -481,3 +481,9 @@ $RECYCLE.BIN/
 # Vim temporary swap files
 *.swp
 .azure
+
+# ParkSmart local databases and publish artifacts
+*.db
+*.db-shm
+*.db-wal
+publish/

@@ -1,0 +1,146 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Admin Dashboard";
+    var maxRev = Model.LocationSummaries.Any() ? Math.Max(1m, Model.LocationSummaries.Max(x => x.Revenue)) : 1m;
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <span class="text-uppercase small fw-bold text-primary">Operations Control Center</span>
+            <h1 class="fw-bold mb-0">ParkSmart Admin Dashboard</h1>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+            <a asp-action="Locations" class="btn btn-navy">Manage Locations &amp; Slots</a>
+            <a asp-action="Bookings" class="btn btn-emerald">Manage Bookings</a>
+            <a asp-action="Users" class="btn btn-outline-dark">Manage Users</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="ps-stat-card">
+                <div class="small text-muted">Users</div>
+                <div class="ps-stat-value">@Model.TotalUsers</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="ps-stat-card">
+                <div class="small text-muted">Locations</div>
+                <div class="ps-stat-value text-primary">@Model.TotalLocations</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="ps-stat-card">
+                <div class="small text-muted">Total Slots</div>
+                <div class="ps-stat-value">@Model.TotalSlots</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="ps-stat-card">
+                <div class="small text-muted">Available Slots</div>
+                <div class="ps-stat-value text-success">@Model.AvailableSlots</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="ps-stat-card">
+                <div class="small text-muted">Reserved / Maint.</div>
+                <div class="ps-stat-value text-danger">@(Model.ReservedOrOccupiedSlots + Model.MaintenanceSlots)</div>
+            </div>
+        </div>
+        <div class="col-6 col-md-4 col-lg-2">
+            <div class="ps-stat-card">
+                <div class="small text-muted">Est. Revenue</div>
+                <div class="ps-stat-value text-success">₹@Model.TotalRevenue.ToString("0")</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4 mb-4">
+        <div class="col-lg-6">
+            <div class="ps-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Revenue &amp; Bookings by Location</h5>
+                @foreach (var item in Model.LocationSummaries)
+                {
+                    var pct = (int)Math.Round(item.Revenue * 100m / maxRev);
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between small mb-1">
+                            <span class="fw-semibold">@item.LocationName (@item.TotalSlots slots)</span>
+                            <span><strong>₹@item.Revenue.ToString("0.00")</strong> &middot; @item.BookingCount bookings</span>
+                        </div>
+                        <div class="ps-bar-track">
+                            <div class="ps-bar-fill" style="width: @pct%"></div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="ps-card p-4 h-100">
+                <h5 class="fw-bold mb-3">Booking Status Breakdown</h5>
+                <div class="row g-3 text-center">
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <div class="fs-3 fw-bold text-primary">@Model.ConfirmedBookings</div>
+                            <div class="small text-muted">Confirmed</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <div class="fs-3 fw-bold text-success">@Model.ActiveBookings</div>
+                            <div class="small text-muted">Active</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <div class="fs-3 fw-bold text-dark">@Model.CompletedBookings</div>
+                            <div class="small text-muted">Completed</div>
+                        </div>
+                    </div>
+                    <div class="col-6">
+                        <div class="p-3 bg-light rounded-3">
+                            <div class="fs-3 fw-bold text-danger">@Model.CancelledBookings</div>
+                            <div class="small text-muted">Cancelled</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ps-card overflow-hidden">
+        <div class="p-4 border-bottom d-flex justify-content-between align-items-center">
+            <h5 class="fw-bold mb-0">Recent Reservations</h5>
+            <a asp-action="Bookings" class="btn btn-sm btn-outline-primary">View All Bookings</a>
+        </div>
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Reference</th>
+                        <th>Driver</th>
+                        <th>Hub / Slot</th>
+                        <th>Vehicle</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.RecentBookings)
+                    {
+                        <tr>
+                            <td class="fw-bold">@b.BookingReference</td>
+                            <td class="small">@b.User?.FullName <span class="text-muted">(@b.User?.Email)</span></td>
+                            <td class="small">@b.ParkingSlot?.ParkingLocation?.Name &middot; @b.ParkingSlot?.SlotNumber</td>
+                            <td class="small">@b.Vehicle?.VehicleNumber</td>
+                            <td class="fw-semibold">₹@b.EstimatedAmount.ToString("0.00")</td>
+                            <td><span class="badge bg-light text-dark border">@b.Status</span></td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

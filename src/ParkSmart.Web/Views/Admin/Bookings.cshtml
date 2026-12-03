@@ -1,0 +1,95 @@
+@model AdminBookingsFilterViewModel
+@{
+    ViewData["Title"] = "Manage All Bookings";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Booking Management</h1>
+            <p class="text-muted mb-0">Search reservations across all hubs and update booking statuses.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Admin Dashboard</a>
+    </div>
+
+    <form method="get" class="ps-card p-3 mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Search Reference, User, Plate, or Slot</label>
+                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="Reference, email, plate..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Location</label>
+                <select name="locationId" class="form-select">
+                    <option value="">All Locations</option>
+                    @foreach (var loc in Model.Locations)
+                    {
+                        <option value="@loc.Id" selected="@(Model.LocationId == loc.Id)">@loc.Name</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    @foreach (var st in Enum.GetValues<BookingStatus>())
+                    {
+                        <option value="@st" selected="@(Model.Status == st)">@st</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-navy w-100">Filter</button>
+                <a asp-action="Bookings" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    <div class="ps-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Reference</th>
+                        <th>Driver</th>
+                        <th>Hub / Slot</th>
+                        <th>Vehicle</th>
+                        <th>Window (UTC)</th>
+                        <th>Fee</th>
+                        <th>Status</th>
+                        <th class="text-end">Update Status</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var b in Model.Bookings)
+                    {
+                        <tr>
+                            <td class="fw-bold"><a asp-controller="Bookings" asp-action="Details" asp-route-id="@b.Id">@b.BookingReference</a></td>
+                            <td class="small">
+                                <div class="fw-semibold">@b.User?.FullName</div>
+                                <div class="text-muted">@b.User?.Email</div>
+                            </td>
+                            <td class="small">@b.ParkingSlot?.ParkingLocation?.Name (@b.ParkingSlot?.SlotNumber)</td>
+                            <td class="small">@b.Vehicle?.VehicleNumber</td>
+                            <td class="small">@b.StartTime.ToString("MMM dd HH:mm") - @b.EndTime.ToString("HH:mm")</td>
+                            <td class="fw-semibold">₹@b.EstimatedAmount.ToString("0.00")</td>
+                            <td><span class="badge bg-light text-dark border">@b.Status</span></td>
+                            <td class="text-end">
+                                <form asp-action="UpdateBookingStatus" asp-route-id="@b.Id" method="post" class="d-inline-flex gap-1">
+                                    <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                        @foreach (var st in Enum.GetValues<BookingStatus>())
+                                        {
+                                            <option value="@st" selected="@(b.Status == st)">@st</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-navy">Save</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

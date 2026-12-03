@@ -1,0 +1,35 @@
+name: Build and Test ParkSmart
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build-parksmart:
+    name: Build and Test ParkSmart
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+
+      - name: Restore ParkSmart dependencies
+        run: dotnet restore ParkSmart.slnx
+
+      - name: Build ParkSmart
+        run: dotnet build ParkSmart.slnx --no-restore --configuration Release
+
+      - name: Test ParkSmart
+        run: dotnet test ParkSmart.slnx --no-build --configuration Release

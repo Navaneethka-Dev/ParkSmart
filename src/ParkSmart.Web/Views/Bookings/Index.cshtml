@@ -1,0 +1,105 @@
+@model BookingListViewModel
+@{
+    ViewData["Title"] = "My Bookings";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">My Parking Bookings</h1>
+            <p class="text-muted mb-0">Track upcoming reservations, check slot details, or cancel eligible bookings.</p>
+        </div>
+        <a asp-controller="Locations" asp-action="Index" class="btn btn-emerald mt-2 mt-md-0">+ New Booking</a>
+    </div>
+
+    <form method="get" class="ps-card p-3 mb-4">
+        <div class="row g-2 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Search Reference, Location, Slot, or Plate</label>
+                <input type="text" name="search" value="@Model.Search" class="form-control" placeholder="e.g. PK-2026, A-01, TN 37..." />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Status</label>
+                <select name="status" class="form-select">
+                    <option value="">All Statuses</option>
+                    @foreach (var s in Enum.GetNames<BookingStatus>())
+                    {
+                        <option value="@s" selected="@(string.Equals(Model.StatusFilter, s, StringComparison.OrdinalIgnoreCase))">@s</option>
+                    }
+                </select>
+            </div>
+            <div class="col-md-3 d-flex gap-2">
+                <button type="submit" class="btn btn-navy w-100">Filter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    @if (!Model.Bookings.Any())
+    {
+        <div class="ps-card p-5 text-center">
+            <h5 class="fw-bold mb-2">No bookings found</h5>
+            <p class="text-muted mb-3">Ready to reserve your next parking spot?</p>
+            <a asp-controller="Locations" asp-action="Index" class="btn btn-emerald">Browse Parking Hubs</a>
+        </div>
+    }
+    else
+    {
+        <div class="ps-card overflow-hidden">
+            <div class="table-responsive">
+                <table class="table table-hover align-middle mb-0">
+                    <thead class="table-light">
+                        <tr>
+                            <th>Reference</th>
+                            <th>Location &amp; Slot</th>
+                            <th>Vehicle</th>
+                            <th>Schedule (UTC)</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var b in Model.Bookings)
+                        {
+                            var badgeClass = b.Status switch
+                            {
+                                BookingStatus.Confirmed => "badge-status-confirmed",
+                                BookingStatus.Active => "badge-status-active",
+                                BookingStatus.Completed => "badge-status-completed",
+                                _ => "badge-status-cancelled"
+                            };
+                            <tr>
+                                <td class="fw-bold text-primary">@b.BookingReference</td>
+                                <td>
+                                    <div class="fw-semibold">@b.ParkingSlot?.ParkingLocation?.Name</div>
+                                    <div class="small text-muted">Slot @b.ParkingSlot?.SlotNumber</div>
+                                </td>
+                                <td>
+                                    <div class="fw-semibold">@b.Vehicle?.VehicleNumber</div>
+                                    <div class="small text-muted">@b.Vehicle?.VehicleModel</div>
+                                </td>
+                                <td class="small">
+                                    <div>@b.StartTime.ToString("MMM dd, HH:mm")</div>
+                                    <div class="text-muted">to @b.EndTime.ToString("MMM dd, HH:mm")</div>
+                                </td>
+                                <td class="fw-bold">₹@b.EstimatedAmount.ToString("0.00")</td>
+                                <td><span class="badge @badgeClass px-2 py-1">@b.Status</span></td>
+                                <td class="text-end">
+                                    <a asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-outline-primary">Details</a>
+                                    @if (b.Status == BookingStatus.Confirmed)
+                                    {
+                                        <form asp-action="Cancel" asp-route-id="@b.Id" method="post" class="d-inline" onsubmit="return confirm('Cancel booking @b.BookingReference?');">
+                                            <button type="submit" class="btn btn-sm btn-outline-danger">Cancel</button>
+                                        </form>
+                                    }
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    }
+</div>
+

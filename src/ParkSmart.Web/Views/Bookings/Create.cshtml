@@ -1,0 +1,144 @@
+@model CreateBookingViewModel
+@{
+    ViewData["Title"] = "Book Parking Slot";
+}
+
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-8">
+            <div class="ps-card p-4 p-md-5">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <span class="badge bg-success-subtle text-success mb-1">Step-by-Step Reservation</span>
+                        <h2 class="fw-bold mb-0">Book Parking at @Model.LocationName</h2>
+                    </div>
+                    <span id="SlotAvailabilityBadge" class="badge bg-success">Ready to Book</span>
+                </div>
+                <p class="text-muted small mb-4">@Model.LocationAddress</p>
+
+                <form asp-action="Create" method="post">
+                    <input type="hidden" asp-for="ParkingLocationId" />
+                    <input type="hidden" asp-for="ClientTimezoneOffsetMinutes" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small" role="alert"></div>
+
+                    <div class="mb-4">
+                        <label asp-for="ParkingSlotId" class="form-label fw-semibold"></label>
+                        <select asp-for="ParkingSlotId" class="form-select">
+                            @foreach (var s in Model.AvailableSlots)
+                            {
+                                var disabledText = s.BaseStatus != SlotStatus.Available ? $" [{s.BaseStatus}]" : "";
+                                <option value="@s.Id" selected="@(s.Id == Model.ParkingSlotId)">
+                                    @s.SlotNumber (@s.FloorOrZone - @s.SlotType) - ₹@s.EffectivePrice.ToString("0.00")/hr @disabledText
+                                </option>
+                            }
+                        </select>
+                        <span asp-validation-for="ParkingSlotId" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-4">
+                        <div class="col-md-6">
+                            <label asp-for="StartTimeLocal" class="form-label fw-semibold"></label>
+                            <input asp-for="StartTimeLocal" type="datetime-local" value="@Model.StartTimeLocal.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                            <span asp-validation-for="StartTimeLocal" class="text-danger small"></span>
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EndTimeLocal" class="form-label fw-semibold"></label>
+                            <input asp-for="EndTimeLocal" type="datetime-local" value="@Model.EndTimeLocal.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                            <span asp-validation-for="EndTimeLocal" class="text-danger small"></span>
+                        </div>
+                    </div>
+
+                    <div class="p-3 bg-light rounded-3 border mb-4">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <h6 class="fw-bold mb-0">Vehicle Information</h6>
+                            <div class="form-check form-switch mb-0">
+                                <input asp-for="UseNewVehicle" class="form-check-input" id="UseNewVehicleToggle" />
+                                <label class="form-check-label small" for="UseNewVehicleToggle">Register a new vehicle</label>
+                            </div>
+                        </div>
+
+                        <div id="ExistingVehicleGroup">
+                            @if (Model.UserVehicles.Any())
+                            {
+                                <label asp-for="VehicleId" class="form-label small fw-semibold"></label>
+                                <select asp-for="VehicleId" class="form-select">
+                                    @foreach (var v in Model.UserVehicles)
+                                    {
+                                        <option value="@v.Id">@v.VehicleNumber — @v.VehicleModel (@v.VehicleType)</option>
+                                    }
+                                </select>
+                                <span asp-validation-for="VehicleId" class="text-danger small"></span>
+                            }
+                            else
+                            {
+                                <p class="small text-muted mb-0">No saved vehicles yet. Toggle "Register a new vehicle" to enter vehicle details.</p>
+                            }
+                        </div>
+
+                        <div id="NewVehicleGroup" class="row g-3 mt-1 d-none">
+                            <div class="col-md-4">
+                                <label asp-for="NewVehicleNumber" class="form-label small fw-semibold"></label>
+                                <input asp-for="NewVehicleNumber" class="form-control" placeholder="TN 37 AB 1234" />
+                                <span asp-validation-for="NewVehicleNumber" class="text-danger small"></span>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="NewVehicleType" class="form-label small fw-semibold"></label>
+                                <select asp-for="NewVehicleType" class="form-select" asp-items="Html.GetEnumSelectList<VehicleType>()"></select>
+                            </div>
+                            <div class="col-md-4">
+                                <label asp-for="NewVehicleModel" class="form-label small fw-semibold"></label>
+                                <input asp-for="NewVehicleModel" class="form-control" placeholder="e.g. Hyundai i20" />
+                                <span asp-validation-for="NewVehicleModel" class="text-danger small"></span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label asp-for="Notes" class="form-label fw-semibold"></label>
+                        <textarea asp-for="Notes" class="form-control" rows="2" placeholder="Optional arrival or EV charging notes..."></textarea>
+                        <span asp-validation-for="Notes" class="text-danger small"></span>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <button type="submit" class="btn btn-emerald btn-lg px-4">Confirm &amp; Reserve Slot</button>
+                        <a asp-controller="Locations" asp-action="Details" asp-route-id="@Model.ParkingLocationId" class="btn btn-outline-secondary btn-lg">Back to Slots</a>
+                    </div>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-4">
+            <div class="ps-card p-4 sticky-top" style="top: 1.5rem;" id="FeeEstimateBox">
+                <h5 class="fw-bold mb-3">Booking Summary</h5>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Location</span>
+                    <span class="fw-semibold text-end">@Model.LocationName</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Selected Slot</span>
+                    <span class="fw-semibold">@Model.SlotNumber (@Model.SlotType)</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Hourly Rate</span>
+                    <span class="fw-semibold" id="HourlyRateValue">₹@Model.HourlyRate.ToString("0.00")/hr</span>
+                </div>
+                <div class="d-flex justify-content-between py-2 border-bottom small">
+                    <span class="text-muted">Billable Duration</span>
+                    <span class="fw-semibold" id="EstimatedHoursValue">2.0 hrs</span>
+                </div>
+                <div class="d-flex justify-content-between pt-3 align-items-center">
+                    <span class="fw-bold">Estimated Fee</span>
+                    <span class="fs-4 fw-bold text-success" id="EstimatedAmountValue">₹@((Model.HourlyRate * 2m).ToString("0.00"))</span>
+                </div>
+                <p class="small text-muted mt-3 mb-0">
+                    Billed in 30-minute increments (1-hour minimum). Final availability and pricing are verified transactionally on the server.
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
+

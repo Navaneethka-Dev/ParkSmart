@@ -1,0 +1,57 @@
+@model Booking
+@{
+    ViewData["Title"] = "Booking Confirmed";
+}
+
+<div class="container py-5">
+    <div class="ps-card p-4 p-md-5 mx-auto" style="max-width: 720px;">
+        <div class="text-center mb-4">
+            <div class="badge bg-success rounded-pill px-4 py-2 fs-6 mb-3">Reservation Confirmed</div>
+            <h1 class="fw-bold mb-1">You're All Set to Park!</h1>
+            <p class="text-muted mb-0">Keep your booking reference handy when arriving at the hub.</p>
+        </div>
+
+        <div class="p-4 bg-light rounded-4 border text-center mb-4">
+            <div class="small text-uppercase text-muted fw-semibold">Booking Reference</div>
+            <div class="display-6 fw-bold text-primary letter-spacing-1">@Model.BookingReference</div>
+        </div>
+
+        <div class="row g-3 mb-4">
+            <div class="col-md-6">
+                <div class="p-3 border rounded-3 h-100">
+                    <div class="small text-muted">Parking Location</div>
+                    <div class="fw-bold">@Model.ParkingSlot?.ParkingLocation?.Name</div>
+                    <div class="small text-muted">@Model.ParkingSlot?.ParkingLocation?.Address</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border rounded-3 h-100">
+                    <div class="small text-muted">Reserved Bay</div>
+                    <div class="fw-bold fs-5 text-success">Slot @Model.ParkingSlot?.SlotNumber</div>
+                    <div class="small text-muted">@Model.ParkingSlot?.FloorOrZone &middot; @Model.ParkingSlot?.SlotType</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border rounded-3 h-100">
+                    <div class="small text-muted">Reservation Window (UTC)</div>
+                    <div class="fw-semibold">@Model.StartTime.ToString("MMM dd, yyyy HH:mm")</div>
+                    <div class="small text-muted">to @Model.EndTime.ToString("MMM dd, yyyy HH:mm") (@Model.TotalHours.ToString("0.0") hrs)</div>
+                </div>
+            </div>
+            <div class="col-md-6">
+                <div class="p-3 border rounded-3 h-100">
+                    <div class="small text-muted">Vehicle &amp; Estimated Fee</div>
+                    <div class="fw-bold">@Model.Vehicle?.VehicleNumber (@Model.Vehicle?.VehicleModel)</div>
+                    <div class="fs-5 fw-bold text-dark">₹@Model.EstimatedAmount.ToString("0.00")</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-center gap-2">
+            <a asp-action="Details" asp-route-id="@Model.Id" class="btn btn-navy px-4">View Booking Details</a>
+            <a asp-action="Index" class="btn btn-emerald px-4">My Bookings</a>
+            <a asp-controller="Dashboard" asp-action="Index" class="btn btn-outline-secondary px-4">Go to Dashboard</a>
+        </div>
+    </div>
+</div>
+

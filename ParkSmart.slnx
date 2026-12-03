@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/ParkSmart.Web/ParkSmart.Web.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/ParkSmart.Tests/ParkSmart.Tests.csproj" />
+  </Folder>
+</Solution>

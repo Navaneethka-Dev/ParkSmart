@@ -1,0 +1,98 @@
+@model AdminSlotsManageViewModel
+@{
+    ViewData["Title"] = $"Manage Slots - {Model.Location.Name}";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <span class="small text-muted">Slot Administration</span>
+            <h1 class="fw-bold mb-0">@Model.Location.Name</h1>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-md-0">
+            <a asp-controller="Locations" asp-action="Details" asp-route-id="@Model.Location.Id" class="btn btn-outline-primary">Preview Visual Grid</a>
+            <a asp-action="Locations" class="btn btn-outline-secondary">All Locations</a>
+        </div>
+    </div>
+
+    <div class="ps-card p-4 mb-4">
+        <h5 class="fw-bold mb-3">Add New Parking Slot</h5>
+        <form asp-action="CreateSlot" method="post" class="row g-2 align-items-end">
+            <input type="hidden" name="locationId" value="@Model.Location.Id" />
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Slot Number</label>
+                <input type="text" name="slotNumber" required class="form-control text-uppercase" placeholder="e.g. A-17" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Floor / Zone</label>
+                <input type="text" name="floorOrZone" value="Level 1 - Zone A" required class="form-control" />
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Slot Type</label>
+                <select name="slotType" class="form-select" asp-items="Html.GetEnumSelectList<SlotType>()"></select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Initial Status</label>
+                <select name="status" class="form-select" asp-items="Html.GetEnumSelectList<SlotStatus>()"></select>
+            </div>
+            <div class="col-md-1">
+                <label class="form-label small fw-semibold">Rate</label>
+                <input type="number" step="0.5" name="pricePerHourOverride" class="form-control" placeholder="Std" />
+            </div>
+            <div class="col-md-2 d-grid">
+                <button type="submit" class="btn btn-emerald">Add Slot</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="ps-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Slot #</th>
+                        <th>Zone</th>
+                        <th>Type</th>
+                        <th>Rate</th>
+                        <th>Status</th>
+                        <th class="text-end">Quick Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var s in Model.Slots)
+                    {
+                        var statusBadge = s.Status switch
+                        {
+                            SlotStatus.Available => "bg-success",
+                            SlotStatus.Occupied => "bg-danger",
+                            _ => "bg-warning text-dark"
+                        };
+                        <tr>
+                            <td class="fw-bold">@s.SlotNumber</td>
+                            <td class="small">@s.FloorOrZone</td>
+                            <td class="small">@s.SlotType</td>
+                            <td class="small fw-semibold">₹@( (s.PricePerHourOverride ?? Model.Location.PricePerHour).ToString("0.00") )/hr</td>
+                            <td><span class="badge @statusBadge">@s.Status</span></td>
+                            <td class="text-end">
+                                <form asp-action="UpdateSlotStatus" asp-route-id="@s.Id" method="post" class="d-inline-flex gap-1 align-items-center">
+                                    <select name="status" class="form-select form-select-sm" style="width: auto;">
+                                        @foreach (var st in Enum.GetValues<SlotStatus>())
+                                        {
+                                            <option value="@st" selected="@(s.Status == st)">@st</option>
+                                        }
+                                    </select>
+                                    <button type="submit" class="btn btn-sm btn-outline-dark">Set</button>
+                                </form>
+                                <a asp-action="EditSlot" asp-route-id="@s.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <form asp-action="DeleteSlot" asp-route-id="@s.Id" method="post" class="d-inline" onsubmit="return confirm('Delete slot @s.SlotNumber?');">
+                                    <button type="submit" class="btn btn-sm btn-outline-danger">Delete</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

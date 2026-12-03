@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Access Denied";
+}
+
+<div class="container py-5">
+    <div class="ps-card p-5 text-center mx-auto" style="max-width: 540px;">
+        <div class="display-4 fw-bold text-danger mb-2">403</div>
+        <h3 class="fw-bold mb-3">Administrator Access Required</h3>
+        <p class="text-muted mb-4">You do not have permission to view this page. Standard driver accounts cannot access ParkSmart administrative tools.</p>
+        <a asp-controller="Dashboard" asp-action="Index" class="btn btn-navy px-4">Go to My Dashboard</a>
+    </div>
+</div>
+

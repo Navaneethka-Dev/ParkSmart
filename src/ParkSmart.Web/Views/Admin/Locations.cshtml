@@ -1,0 +1,62 @@
+@model IEnumerable<ParkingLocation>
+@{
+    ViewData["Title"] = "Manage Parking Locations";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Parking Locations</h1>
+            <p class="text-muted mb-0">Create hubs, adjust hourly pricing, and manage individual parking slots.</p>
+        </div>
+        <div class="d-flex gap-2 mt-2 mt-md-0">
+            <a asp-action="CreateLocation" class="btn btn-emerald">+ Add Location</a>
+            <a asp-action="Index" class="btn btn-outline-secondary">Admin Dashboard</a>
+        </div>
+    </div>
+
+    <div class="ps-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name &amp; Address</th>
+                        <th>Type</th>
+                        <th>Rate/hr</th>
+                        <th>Slots</th>
+                        <th>Status</th>
+                        <th class="text-end">Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var loc in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold">@loc.Name</div>
+                                <div class="small text-muted">@loc.Address</div>
+                            </td>
+                            <td><span class="badge bg-primary-subtle text-primary">@loc.ParkingType</span></td>
+                            <td class="fw-semibold">₹@loc.PricePerHour.ToString("0.00")</td>
+                            <td class="small">
+                                <span class="text-success fw-bold">@loc.Slots.Count(s => s.Status == SlotStatus.Available)</span> free /
+                                @loc.Slots.Count total
+                            </td>
+                            <td>
+                                <span class="badge @(loc.IsActive ? "bg-success" : "bg-secondary")">@(loc.IsActive ? "Active" : "Inactive")</span>
+                            </td>
+                            <td class="text-end">
+                                <a asp-action="Slots" asp-route-locationId="@loc.Id" class="btn btn-sm btn-navy">Manage Slots</a>
+                                <a asp-action="EditLocation" asp-route-id="@loc.Id" class="btn btn-sm btn-outline-primary">Edit</a>
+                                <form asp-action="ToggleLocationActive" asp-route-id="@loc.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm btn-outline-secondary">@(loc.IsActive ? "Disable" : "Enable")</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

@@ -1,0 +1,227 @@
+:root {
+    --ps-navy: #0B132B;
+    --ps-navy-soft: #1C2541;
+    --ps-slate: #334155;
+    --ps-muted: #64748B;
+    --ps-bg: #F8FAFC;
+    --ps-border: #E2E8F0;
+    --ps-emerald: #10B981;
+    --ps-emerald-dark: #059669;
+    --ps-red: #EF4444;
+    --ps-amber: #F59E0B;
+    --ps-blue: #2563EB;
+}
+
+body {
+    font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+    background-color: var(--ps-bg);
+    color: #0F172A;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+}
+
+main {
+    flex: 1;
+}
+
+/* Navbar */
+.ps-navbar {
+    background: linear-gradient(90deg, var(--ps-navy) 0%, var(--ps-navy-soft) 100%);
+    box-shadow: 0 2px 12px rgba(11, 19, 43, 0.16);
+}
+
+.ps-navbar .navbar-brand {
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    color: #FFFFFF;
+}
+
+.ps-navbar .nav-link {
+    color: rgba(255, 255, 255, 0.85);
+    font-weight: 500;
+    padding: 0.5rem 0.85rem;
+    border-radius: 0.5rem;
+    transition: background-color 0.2s ease, color 0.2s ease;
+}
+
+.ps-navbar .nav-link:hover,
+.ps-navbar .nav-link.active {
+    color: #FFFFFF;
+    background-color: rgba(255, 255, 255, 0.1);
+}
+
+/* Hero Section */
+.ps-hero {
+    background: radial-gradient(circle at top right, #1D4ED8 0%, var(--ps-navy-soft) 45%, var(--ps-navy) 100%);
+    color: #FFFFFF;
+    padding: 4.5rem 0;
+    position: relative;
+    overflow: hidden;
+}
+
+.ps-hero-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    background: rgba(16, 185, 129, 0.16);
+    border: 1px solid rgba(16, 185, 129, 0.45);
+    color: #6EE7B7;
+    padding: 0.35rem 0.9rem;
+    border-radius: 999px;
+    font-size: 0.85rem;
+    font-weight: 600;
+}
+
+/* Cards & Surfaces */
+.ps-card {
+    background: #FFFFFF;
+    border: 1px solid var(--ps-border);
+    border-radius: 1rem;
+    box-shadow: 0 4px 18px rgba(15, 23, 42, 0.04);
+    transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ps-card-hover:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 12px 28px rgba(15, 23, 42, 0.08);
+}
+
+.ps-stat-card {
+    background: #FFFFFF;
+    border: 1px solid var(--ps-border);
+    border-radius: 1rem;
+    padding: 1.25rem 1.5rem;
+    box-shadow: 0 2px 10px rgba(15, 23, 42, 0.03);
+}
+
+.ps-stat-value {
+    font-size: 1.85rem;
+    font-weight: 700;
+    line-height: 1.2;
+    color: var(--ps-navy);
+}
+
+/* Buttons */
+.btn-emerald {
+    background-color: var(--ps-emerald);
+    border-color: var(--ps-emerald);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+.btn-emerald:hover,
+.btn-emerald:focus {
+    background-color: var(--ps-emerald-dark);
+    border-color: var(--ps-emerald-dark);
+    color: #FFFFFF;
+}
+
+.btn-navy {
+    background-color: var(--ps-navy);
+    border-color: var(--ps-navy);
+    color: #FFFFFF;
+    font-weight: 600;
+}
+
+.btn-navy:hover {
+    background-color: var(--ps-navy-soft);
+    border-color: var(--ps-navy-soft);
+    color: #FFFFFF;
+}
+
+/* Visual Parking Slot Grid */
+.ps-slot-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(145px, 1fr));
+    gap: 0.9rem;
+}
+
+.ps-slot-tile {
+    border-radius: 0.85rem;
+    padding: 1rem 0.85rem;
+    border: 2px solid transparent;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    text-decoration: none;
+    transition: transform 0.16s ease, box-shadow 0.16s ease;
+    position: relative;
+    min-height: 122px;
+}
+
+.ps-slot-tile.available {
+    background-color: #ECFDF5;
+    border-color: #10B981;
+    color: #065F46;
+}
+
+.ps-slot-tile.available:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 20px rgba(16, 185, 129, 0.22);
+    background-color: #D1FAE5;
+}
+
+.ps-slot-tile.reserved {
+    background-color: #FEF2F2;
+    border-color: #EF4444;
+    color: #991B1B;
+    cursor: not-allowed;
+    opacity: 0.92;
+}
+
+.ps-slot-tile.maintenance {
+    background-color: #FFFBEB;
+    border-color: #F59E0B;
+    color: #92400E;
+    cursor: not-allowed;
+}
+
+.ps-legend-dot {
+    display: inline-block;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    margin-right: 0.4rem;
+}
+
+.ps-legend-dot.available { background-color: var(--ps-emerald); }
+.ps-legend-dot.reserved { background-color: var(--ps-red); }
+.ps-legend-dot.maintenance { background-color: var(--ps-amber); }
+
+/* Badges */
+.badge-status-confirmed { background-color: #DBEAFE; color: #1E40AF; }
+.badge-status-active { background-color: #D1FAE5; color: #065F46; }
+.badge-status-completed { background-color: #E2E8F0; color: #334155; }
+.badge-status-cancelled { background-color: #FEE2E2; color: #991B1B; }
+
+/* Progress / Analytics Bar */
+.ps-bar-track {
+    height: 10px;
+    background-color: #E2E8F0;
+    border-radius: 999px;
+    overflow: hidden;
+}
+
+.ps-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--ps-emerald) 0%, var(--ps-blue) 100%);
+    border-radius: 999px;
+}
+
+/* Footer */
+.ps-footer {
+    background-color: var(--ps-navy);
+    color: rgba(255, 255, 255, 0.78);
+    padding: 2.5rem 0 1.5rem;
+    margin-top: 4rem;
+}
+
+.ps-footer a {
+    color: rgba(255, 255, 255, 0.78);
+    text-decoration: none;
+}
+
+.ps-footer a:hover {
+    color: #FFFFFF;
+}

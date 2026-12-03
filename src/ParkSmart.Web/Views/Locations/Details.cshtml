@@ -1,0 +1,124 @@
+@model LocationDetailsViewModel
+@{
+    ViewData["Title"] = Model.Location.Name;
+}
+
+<div class="container py-5">
+    <nav aria-label="breadcrumb" class="mb-3">
+        <ol class="breadcrumb small">
+            <li class="breadcrumb-item"><a asp-controller="Home" asp-action="Index">Home</a></li>
+            <li class="breadcrumb-item"><a asp-controller="Locations" asp-action="Index">Locations</a></li>
+            <li class="breadcrumb-item active">@Model.Location.Name</li>
+        </ol>
+    </nav>
+
+    <div class="ps-card p-4 mb-4">
+        <div class="row g-4 align-items-center">
+            <div class="col-lg-8">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <span class="badge bg-primary">@Model.Location.ParkingType</span>
+                    <span class="badge bg-light text-dark border">Hours: @Model.Location.OperatingHours</span>
+                </div>
+                <h1 class="fw-bold mb-1">@Model.Location.Name</h1>
+                <p class="text-muted mb-2">@Model.Location.Address</p>
+                <p class="mb-3">@Model.Location.Description</p>
+                <div class="d-flex flex-wrap gap-1">
+                    @foreach (var tag in Model.Location.Facilities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                    {
+                        <span class="badge bg-light text-dark border">@tag</span>
+                    }
+                </div>
+            </div>
+            <div class="col-lg-4 text-lg-end">
+                <div class="p-3 bg-light rounded-4 border d-inline-block text-start w-100">
+                    <div class="small text-muted">Standard Hourly Rate</div>
+                    <div class="display-6 fw-bold text-primary mb-2">₹@Model.Location.PricePerHour.ToString("0.00")<small class="fs-6 text-muted fw-normal">/hr</small></div>
+                    <div class="d-flex justify-content-between small">
+                        <span class="text-success fw-semibold">@Model.AvailableCount Available</span>
+                        <span class="text-danger fw-semibold">@Model.ReservedCount Reserved</span>
+                        <span class="text-warning-emphasis fw-semibold">@Model.MaintenanceCount Maint.</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="ps-card p-4 mb-4">
+        <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
+            <div>
+                <h4 class="fw-bold mb-0">Interactive Parking Slot Layout</h4>
+                <small class="text-muted">Check availability for your desired time window and click any green slot to book.</small>
+            </div>
+            <div class="d-flex flex-wrap gap-3 small fw-semibold">
+                <span><span class="ps-legend-dot available"></span>Available</span>
+                <span><span class="ps-legend-dot reserved"></span>Occupied / Reserved</span>
+                <span><span class="ps-legend-dot maintenance"></span>Maintenance</span>
+            </div>
+        </div>
+
+        <form method="get" class="row g-2 align-items-end mb-4 p-3 bg-light rounded-3">
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Check Window Start (UTC)</label>
+                <input type="datetime-local" name="start" value="@Model.FilterStartLocal.ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4">
+                <label class="form-label small fw-semibold">Check Window End (UTC)</label>
+                <input type="datetime-local" name="end" value="@Model.FilterEndLocal.ToString("yyyy-MM-ddTHH:mm")" class="form-control form-control-sm" />
+            </div>
+            <div class="col-md-4 d-grid">
+                <button type="submit" class="btn btn-navy btn-sm py-2">Refresh Window Availability</button>
+            </div>
+        </form>
+
+        @foreach (var zone in Model.SlotsByZone)
+        {
+            <div class="mb-4">
+                <h6 class="text-uppercase fw-bold text-muted mb-3">@zone.Key</h6>
+                <div class="ps-slot-grid">
+                    @foreach (var slot in zone.Value)
+                    {
+                        if (slot.VisualState == "Available")
+                        {
+                            <a asp-controller="Bookings"
+                               asp-action="Create"
+                               asp-route-slotId="@slot.Id"
+                               asp-route-start="@Model.FilterStartLocal.ToString("yyyy-MM-ddTHH:mm")"
+                               asp-route-end="@Model.FilterEndLocal.ToString("yyyy-MM-ddTHH:mm")"
+                               class="ps-slot-tile available">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fs-5 fw-bold">@slot.SlotNumber</span>
+                                    <span class="badge bg-success">Free</span>
+                                </div>
+                                <div class="small">@slot.SlotType</div>
+                                <div class="small fw-semibold">₹@slot.EffectivePrice.ToString("0")/hr &rarr; Book</div>
+                            </a>
+                        }
+                        else if (slot.VisualState == "Maintenance")
+                        {
+                            <div class="ps-slot-tile maintenance" title="@(slot.Notes ?? "Under maintenance")">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fs-5 fw-bold">@slot.SlotNumber</span>
+                                    <span class="badge bg-warning text-dark">Maint.</span>
+                                </div>
+                                <div class="small">@slot.SlotType</div>
+                                <div class="small">Unavailable</div>
+                            </div>
+                        }
+                        else
+                        {
+                            <div class="ps-slot-tile reserved">
+                                <div class="d-flex justify-content-between align-items-center">
+                                    <span class="fs-5 fw-bold">@slot.SlotNumber</span>
+                                    <span class="badge bg-danger">Reserved</span>
+                                </div>
+                                <div class="small">@slot.SlotType</div>
+                                <div class="small">Occupied</div>
+                            </div>
+                        }
+                    }
+                </div>
+            </div>
+        }
+    </div>
+</div>
+

@@ -1,0 +1,117 @@
+@model UserDashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <span class="text-uppercase small fw-bold text-success">Driver Workspace</span>
+            <h1 class="fw-bold mb-0">Welcome, @Model.FullName</h1>
+        </div>
+        <div class="d-flex flex-wrap gap-2 mt-3 mt-md-0">
+            <a asp-controller="Locations" asp-action="Index" class="btn btn-emerald">Find Parking</a>
+            <a asp-controller="Bookings" asp-action="Index" class="btn btn-outline-primary">My Bookings</a>
+            <a asp-controller="Vehicles" asp-action="Index" class="btn btn-outline-secondary">My Vehicles (@Model.RegisteredVehicles)</a>
+            <a asp-controller="Account" asp-action="Profile" class="btn btn-outline-dark">My Profile</a>
+        </div>
+    </div>
+
+    <div class="row g-3 mb-4">
+        <div class="col-6 col-lg-3">
+            <div class="ps-stat-card">
+                <div class="small text-muted fw-semibold">Total Bookings</div>
+                <div class="ps-stat-value">@Model.TotalBookings</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="ps-stat-card">
+                <div class="small text-muted fw-semibold">Active / Upcoming</div>
+                <div class="ps-stat-value text-primary">@Model.ActiveOrConfirmedBookings</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="ps-stat-card">
+                <div class="small text-muted fw-semibold">Completed</div>
+                <div class="ps-stat-value text-success">@Model.CompletedBookings</div>
+            </div>
+        </div>
+        <div class="col-6 col-lg-3">
+            <div class="ps-stat-card">
+                <div class="small text-muted fw-semibold">Cancelled</div>
+                <div class="ps-stat-value text-danger">@Model.CancelledBookings</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="ps-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Upcoming &amp; Active Reservations</h5>
+                    <a asp-controller="Locations" asp-action="Index" class="small fw-semibold">+ Book Slot</a>
+                </div>
+                @if (!Model.UpcomingBookings.Any())
+                {
+                    <p class="text-muted small mb-0">You have no upcoming reservations. Browse parking hubs to reserve a bay.</p>
+                }
+                else
+                {
+                    <div class="d-grid gap-3">
+                        @foreach (var b in Model.UpcomingBookings)
+                        {
+                            <div class="p-3 border rounded-3 d-flex justify-content-between align-items-center">
+                                <div>
+                                    <div class="fw-bold text-primary">@b.BookingReference &middot; Slot @b.ParkingSlot?.SlotNumber</div>
+                                    <div class="small fw-semibold">@b.ParkingSlot?.ParkingLocation?.Name</div>
+                                    <div class="small text-muted">@b.StartTime.ToString("MMM dd, HH:mm") &rarr; @b.EndTime.ToString("HH:mm") &middot; @b.Vehicle?.VehicleNumber</div>
+                                </div>
+                                <a asp-controller="Bookings" asp-action="Details" asp-route-id="@b.Id" class="btn btn-sm btn-navy">View</a>
+                            </div>
+                        }
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="ps-card p-4 h-100">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h5 class="fw-bold mb-0">Recent Booking History</h5>
+                    <a asp-controller="Bookings" asp-action="Index" class="small fw-semibold">View All</a>
+                </div>
+                @if (!Model.RecentBookings.Any())
+                {
+                    <p class="text-muted small mb-0">No booking history yet.</p>
+                }
+                else
+                {
+                    <div class="table-responsive">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr>
+                                    <th>Ref</th>
+                                    <th>Hub / Slot</th>
+                                    <th>Amount</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                @foreach (var b in Model.RecentBookings)
+                                {
+                                    <tr>
+                                        <td><a asp-controller="Bookings" asp-action="Details" asp-route-id="@b.Id" class="fw-semibold">@b.BookingReference</a></td>
+                                        <td class="small">@b.ParkingSlot?.ParkingLocation?.Name (@b.ParkingSlot?.SlotNumber)</td>
+                                        <td class="small fw-semibold">₹@b.EstimatedAmount.ToString("0.00")</td>
+                                        <td><span class="badge bg-light text-dark border">@b.Status</span></td>
+                                    </tr>
+                                }
+                            </tbody>
+                        </table>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+

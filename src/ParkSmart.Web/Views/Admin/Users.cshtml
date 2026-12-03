@@ -1,0 +1,63 @@
+@model IEnumerable<AdminUserItem>
+@{
+    ViewData["Title"] = "Manage Users";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Registered Users</h1>
+            <p class="text-muted mb-0">View driver accounts, roles, vehicles, and reservation activity.</p>
+        </div>
+        <a asp-action="Index" class="btn btn-outline-secondary">Admin Dashboard</a>
+    </div>
+
+    <div class="ps-card overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle mb-0">
+                <thead class="table-light">
+                    <tr>
+                        <th>Name &amp; Email</th>
+                        <th>Role</th>
+                        <th>Vehicles</th>
+                        <th>Bookings</th>
+                        <th>Joined</th>
+                        <th>Status</th>
+                        <th class="text-end">Action</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var u in Model)
+                    {
+                        <tr>
+                            <td>
+                                <div class="fw-bold">@u.FullName</div>
+                                <div class="small text-muted">@u.Email @if(!string.IsNullOrWhiteSpace(u.PhoneNumber)){<span>&middot; @u.PhoneNumber</span>}</div>
+                            </td>
+                            <td>
+                                @foreach (var r in u.Roles)
+                                {
+                                    <span class="badge @(r == "Admin" ? "bg-warning text-dark" : "bg-primary-subtle text-primary")">@r</span>
+                                }
+                            </td>
+                            <td>@u.VehicleCount</td>
+                            <td>@u.BookingCount</td>
+                            <td class="small text-muted">@u.CreatedAt.ToString("MMM dd, yyyy")</td>
+                            <td>
+                                <span class="badge @(u.IsLockedOut ? "bg-danger" : "bg-success")">@(u.IsLockedOut ? "Locked" : "Active")</span>
+                            </td>
+                            <td class="text-end">
+                                <form asp-action="ToggleUserLock" asp-route-id="@u.Id" method="post" class="d-inline">
+                                    <button type="submit" class="btn btn-sm @(u.IsLockedOut ? "btn-outline-success" : "btn-outline-danger")">
+                                        @(u.IsLockedOut ? "Unlock" : "Lock")
+                                    </button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+

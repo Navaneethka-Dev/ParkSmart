@@ -1,0 +1,82 @@
+@model LocationListViewModel
+@{
+    ViewData["Title"] = "Parking Locations";
+}
+
+<div class="container py-5">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-4">
+        <div>
+            <h1 class="fw-bold mb-1">Find Smart Parking</h1>
+            <p class="text-muted mb-0">Browse real-time availability, hourly rates, and facility amenities.</p>
+        </div>
+    </div>
+
+    <form method="get" class="ps-card p-3 p-md-4 mb-4">
+        <div class="row g-3 align-items-end">
+            <div class="col-md-5">
+                <label class="form-label small fw-semibold">Search Location or Facility</label>
+                <input type="text" name="query" value="@Model.SearchQuery" class="form-control" placeholder="e.g. SKCT, Airport, EV, Covered..." />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small fw-semibold">Parking Type</label>
+                <select name="type" class="form-select" asp-items="Html.GetEnumSelectList<ParkingType>()">
+                    <option value="">All Types</option>
+                </select>
+            </div>
+            <div class="col-md-2">
+                <label class="form-label small fw-semibold">Max Price (₹/hr)</label>
+                <input type="number" name="maxPrice" value="@Model.MaxPrice" step="5" min="10" class="form-control" placeholder="Any" />
+            </div>
+            <div class="col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-navy w-100">Filter</button>
+                <a asp-action="Index" class="btn btn-outline-secondary">Reset</a>
+            </div>
+        </div>
+    </form>
+
+    @if (!Model.Locations.Any())
+    {
+        <div class="ps-card p-5 text-center">
+            <h5 class="fw-bold mb-2">No parking locations matched your filters</h5>
+            <p class="text-muted mb-3">Try clearing your search or raising the maximum hourly price.</p>
+            <a asp-action="Index" class="btn btn-emerald">Show All Locations</a>
+        </div>
+    }
+    else
+    {
+        <div class="row g-4">
+            @foreach (var loc in Model.Locations)
+            {
+                <div class="col-md-6 col-lg-4">
+                    <div class="ps-card ps-card-hover h-100 p-4 d-flex flex-column">
+                        <div class="d-flex justify-content-between align-items-center mb-2">
+                            <span class="badge bg-primary-subtle text-primary">@loc.ParkingType</span>
+                            <span class="fs-5 fw-bold text-dark">₹@loc.PricePerHour.ToString("0.00")<small class="text-muted fs-6 fw-normal">/hr</small></span>
+                        </div>
+                        <h4 class="fw-bold mb-1">@loc.Name</h4>
+                        <p class="small text-muted mb-2">@loc.Address</p>
+                        <p class="small mb-3">@loc.Description</p>
+
+                        <div class="mb-3 d-flex flex-wrap gap-1">
+                            @foreach (var tag in loc.Facilities.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries))
+                            {
+                                <span class="badge bg-light text-dark border">@tag</span>
+                            }
+                        </div>
+
+                        <div class="mt-auto pt-3 border-top">
+                            <div class="d-flex justify-content-between small mb-2">
+                                <span><strong>Hours:</strong> @loc.OperatingHours</span>
+                                <span class="text-success fw-bold">@loc.AvailableSlots / @loc.TotalSlots Free</span>
+                            </div>
+                            <div class="d-flex gap-2">
+                                <a asp-action="Details" asp-route-id="@loc.Id" class="btn btn-navy flex-grow-1">Select Slot</a>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
