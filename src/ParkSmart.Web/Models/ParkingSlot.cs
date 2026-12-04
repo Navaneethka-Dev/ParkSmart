@@ -4,7 +4,7 @@ using System.ComponentModel.DataAnnotations.Schema;
 namespace ParkSmart.Web.Models;
 
 /// <summary>
-/// Represents an individual parking bay within a parking location.
+/// Represents an individual parking bay within a parking location and level.
 /// </summary>
 public class ParkingSlot
 {
@@ -13,6 +13,9 @@ public class ParkingSlot
     [Required]
     public int ParkingLocationId { get; set; }
     public ParkingLocation? ParkingLocation { get; set; }
+
+    public int? LevelId { get; set; }
+    public Level? Level { get; set; }
 
     [Required]
     [MaxLength(20)]
@@ -37,4 +40,3 @@ public class ParkingSlot
     [NotMapped]
     public decimal EffectiveHourlyRate => PricePerHourOverride ?? ParkingLocation?.PricePerHour ?? 0m;
 }
-

@@ -36,16 +36,17 @@ public class CreateBookingViewModel
     [Display(Name = "End Date & Time")]
     public DateTime EndTimeLocal { get; set; }
 
-    /// <summary>
-    /// Browser timezone offset in minutes (UTC - Local, matching JS Date.getTimezoneOffset()).
-    /// </summary>
     public int ClientTimezoneOffsetMinutes { get; set; }
+
+    [Display(Name = "Apply Monthly Pass")]
+    public bool IsMonthlyPass { get; set; }
+
+    public bool MonthlyPassesEnabled { get; set; }
 
     [MaxLength(300)]
     [Display(Name = "Notes (Optional)")]
     public string? Notes { get; set; }
 
-    // Display context
     public string LocationName { get; set; } = string.Empty;
     public string LocationAddress { get; set; } = string.Empty;
     public string SlotNumber { get; set; } = string.Empty;
@@ -63,4 +64,3 @@ public class BookingListViewModel
     public string? Search { get; set; }
     public List<Booking> Bookings { get; set; } = new();
 }
-

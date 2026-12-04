@@ -41,6 +41,8 @@ public class Booking
     [Column(TypeName = "decimal(10,2)")]
     public decimal EstimatedAmount { get; set; }
 
+    public bool IsMonthlyPass { get; set; }
+
     public BookingStatus Status { get; set; } = BookingStatus.Confirmed;
 
     [MaxLength(300)]
@@ -52,5 +54,7 @@ public class Booking
 
     [ConcurrencyCheck]
     public Guid ConcurrencyStamp { get; set; } = Guid.NewGuid();
-}
 
+    public EntryExitLog? EntryExitLog { get; set; }
+    public Payment? Payment { get; set; }
+}

@@ -2,6 +2,7 @@ using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.FeatureManagement;
 using ParkSmart.Web.Data;
 using ParkSmart.Web.Models;
 using ParkSmart.Web.Services;
@@ -15,15 +16,18 @@ public class BookingsController : Controller
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
     private readonly IBookingService _bookingService;
+    private readonly IFeatureManager _featureManager;
 
     public BookingsController(
         ApplicationDbContext db,
         UserManager<ApplicationUser> userManager,
-        IBookingService bookingService)
+        IBookingService bookingService,
+        IFeatureManager featureManager)
     {
         _db = db;
         _userManager = userManager;
         _bookingService = bookingService;
+        _featureManager = featureManager;
     }
 
     [HttpGet]
@@ -131,6 +135,7 @@ public class BookingsController : Controller
             FloorOrZone = selectedSlot.FloorOrZone,
             SlotType = selectedSlot.SlotType,
             HourlyRate = selectedSlot.PricePerHourOverride ?? location.PricePerHour,
+            MonthlyPassesEnabled = await _featureManager.IsEnabledAsync("MonthlyPasses"),
             UserVehicles = vehicles,
             AvailableSlots = location.Slots.Select(s => new SlotGridItem
             {
@@ -208,7 +213,7 @@ public class BookingsController : Controller
             DateTimeKind.Utc);
 
         var result = await _bookingService.CreateBookingAsync(
-            new CreateBookingInput(model.ParkingSlotId, vehicleId, startUtc, endUtc, model.Notes),
+            new CreateBookingInput(model.ParkingSlotId, vehicleId, startUtc, endUtc, model.Notes, model.IsMonthlyPass),
             userId,
             ct);
 
@@ -232,6 +237,8 @@ public class BookingsController : Controller
         var booking = await _db.Bookings
             .Include(b => b.User)
             .Include(b => b.Vehicle)
+            .Include(b => b.EntryExitLog)
+            .Include(b => b.Payment)
             .Include(b => b.ParkingSlot!)
                 .ThenInclude(s => s.ParkingLocation)
             .AsNoTracking()
@@ -240,7 +247,7 @@ public class BookingsController : Controller
         if (booking is null)
             return NotFound();
 
-        if (!isAdmin && booking.UserId != userId)
+        if (!isAdmin && !User.IsInRole(DbSeeder.OperatorRole) && booking.UserId != userId)
             return Forbid();
 
         return View(booking);
@@ -255,6 +262,8 @@ public class BookingsController : Controller
         var booking = await _db.Bookings
             .Include(b => b.User)
             .Include(b => b.Vehicle)
+            .Include(b => b.EntryExitLog)
+            .Include(b => b.Payment)
             .Include(b => b.ParkingSlot!)
                 .ThenInclude(s => s.ParkingLocation)
             .AsNoTracking()
@@ -263,7 +272,7 @@ public class BookingsController : Controller
         if (booking is null)
             return NotFound();
 
-        if (!isAdmin && booking.UserId != userId)
+        if (!isAdmin && !User.IsInRole(DbSeeder.OperatorRole) && booking.UserId != userId)
             return Forbid();
 
         return View(booking);
@@ -328,6 +337,7 @@ public class BookingsController : Controller
             }).ToList();
         }
 
+        model.MonthlyPassesEnabled = await _featureManager.IsEnabledAsync("MonthlyPasses");
         model.UserVehicles = await _db.Vehicles
             .Where(v => v.UserId == userId)
             .OrderBy(v => v.VehicleNumber)

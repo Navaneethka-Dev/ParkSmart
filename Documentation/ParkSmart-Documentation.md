@@ -246,3 +246,13 @@ ParkSmart delivers a complete, production-structured ASP.NET Core MVC & Web API 
 - **Real-Time SignalR Updates:** Live slot grid push updates without page refresh.
 - **Overstay & Extension Alerts:** Automated reminders before booking expiry with one-click extension.
 
+
+---
+
+## 17. Advanced Capabilities (M1–M4 Implementation)
+- **Roles:** `Admin`, `LotOperator` (`operator@parksmart.local` in Development), and `User` (Driver).
+- **Entities:** Added normalized `Level` (`ParkingLocation` → `Level` → `ParkingSlot`), `EntryExitLog` (gate check-in/out), and `Payment` (duration-based invoice).
+- **M1 Entry/Exit & Stored Procedure Billing:** `OperatorController` + `EntryExitService` log gate entry and exit; on SQL Server, `BillingService` invokes `dbo.sp_CalculateAndCreateBill` (created in `AddM1ToM4Features` migration), with an identical C# calculation fallback on SQLite.
+- **M2 Services, Domain Events & Redis Caching:** Split into `ILotService`, `IBookingService`, `IBillingService`, and `IEntryExitService`. Vehicle check-out publishes `VehicleExitedEvent` via `IVehicleEventPublisher`, which triggers `BillingService` to create the `Payment` invoice. `LotService` caches per-lot free-slot counts in `IDistributedCache` (`StackExchange.Redis` when `Redis:ConnectionString` is set, with in-memory fallback).
+- **M3 Feature Flag & Azure Key Vault:** `Microsoft.FeatureManagement` (`FeatureManagement:MonthlyPasses`) controls Monthly Pass eligibility (`₹0` / `Waived` billing). `Program.cs` loads `Azure.Extensions.AspNetCore.Configuration.Secrets` via `DefaultAzureCredential` when `KeyVault:VaultUri` is configured.
+- **M4 Smart Destination Booking Agent:** `AgentController` (`/Agent`) and `POST /api/agent/book` accept a destination, time window, and vehicle, score active lots by destination match and Haversine distance, verify availability, and auto-book the optimal slot.

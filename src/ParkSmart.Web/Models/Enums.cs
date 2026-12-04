@@ -42,3 +42,23 @@ public enum BookingStatus
     Cancelled = 3
 }
 
+public enum EntryExitStatus
+{
+    CheckedIn = 0,
+    CheckedOut = 1
+}
+
+public enum PaymentMethod
+{
+    UPI = 0,
+    Card = 1,
+    Cash = 2,
+    MonthlyPass = 3
+}
+
+public enum PaymentStatus
+{
+    Pending = 0,
+    Paid = 1,
+    Waived = 2
+}

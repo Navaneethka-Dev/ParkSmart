@@ -249,6 +249,9 @@ namespace ParkSmart.Web.Data.Migrations
                         .HasPrecision(10, 2)
                         .HasColumnType("decimal(10,2)");
 
+                    b.Property<bool>("IsMonthlyPass")
+                        .HasColumnType("INTEGER");
+
                     b.Property<string>("Notes")
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
@@ -298,6 +301,11 @@ namespace ParkSmart.Web.Data.Migrations
                         .HasMaxLength(300)
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AreaKeywords")
+                        .IsRequired()
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("TEXT");
 
@@ -314,6 +322,12 @@ namespace ParkSmart.Web.Data.Migrations
                     b.Property<bool>("IsActive")
                         .HasColumnType("INTEGER");
 
+                    b.Property<double>("Latitude")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Longitude")
+                        .HasColumnType("REAL");
+
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasMaxLength(150)
@@ -322,6 +336,10 @@ namespace ParkSmart.Web.Data.Migrations
                     b.Property<string>("OperatingHours")
                         .IsRequired()
                         .HasMaxLength(100)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OperatorUserId")
+                        .HasMaxLength(450)
                         .HasColumnType("TEXT");
 
                     b.Property<int>("ParkingType")
@@ -338,6 +356,8 @@ namespace ParkSmart.Web.Data.Migrations
 
                     b.HasIndex("Name");
 
+                    b.HasIndex("OperatorUserId");
+
                     b.ToTable("ParkingLocations");
                 });
 
@@ -351,6 +371,9 @@ namespace ParkSmart.Web.Data.Migrations
                         .IsRequired()
                         .HasMaxLength(40)
                         .HasColumnType("TEXT");
+
+                    b.Property<int?>("LevelId")
+                        .HasColumnType("INTEGER");
 
                     b.Property<string>("Notes")
                         .HasMaxLength(250)
@@ -376,10 +399,160 @@ namespace ParkSmart.Web.Data.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("LevelId");
+
                     b.HasIndex("ParkingLocationId", "SlotNumber")
                         .IsUnique();
 
                     b.ToTable("ParkingSlots");
+                });
+
+            modelBuilder.Entity("ParkSmart.Web.Models.Level", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Description")
+                        .HasMaxLength(200)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(60)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ParkingLocationId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ZoneCode")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("ParkingLocationId", "Name")
+                        .IsUnique();
+
+                    b.ToTable("Levels");
+                });
+
+            modelBuilder.Entity("ParkSmart.Web.Models.EntryExitLog", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("EntryTimeUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("ExitTimeUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("GateCode")
+                        .IsRequired()
+                        .HasMaxLength(30)
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("OperatorUserId")
+                        .HasMaxLength(450)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("ParkingSlotId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Remarks")
+                        .HasMaxLength(300)
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("VehicleId")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique();
+
+                    b.HasIndex("OperatorUserId");
+
+                    b.HasIndex("ParkingSlotId");
+
+                    b.HasIndex("VehicleId");
+
+                    b.ToTable("EntryExitLogs");
+                });
+
+            modelBuilder.Entity("ParkSmart.Web.Models.Payment", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<decimal>("Amount")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<int>("BookingId")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("CalculationSource")
+                        .IsRequired()
+                        .HasMaxLength(40)
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("DurationHours")
+                        .HasPrecision(8, 2)
+                        .HasColumnType("decimal(8,2)");
+
+                    b.Property<DateTime>("GeneratedAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<decimal>("HourlyRate")
+                        .HasPrecision(10, 2)
+                        .HasColumnType("decimal(10,2)");
+
+                    b.Property<string>("InvoiceNumber")
+                        .IsRequired()
+                        .HasMaxLength(36)
+                        .HasColumnType("TEXT");
+
+                    b.Property<bool>("IsMonthlyPassApplied")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime?>("PaidAtUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PaymentMethod")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("UserId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingId")
+                        .IsUnique();
+
+                    b.HasIndex("InvoiceNumber")
+                        .IsUnique();
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("Payments");
                 });
 
             modelBuilder.Entity("ParkSmart.Web.Models.Vehicle", b =>
@@ -494,13 +667,94 @@ namespace ParkSmart.Web.Data.Migrations
                     b.Navigation("Vehicle");
                 });
 
+            modelBuilder.Entity("ParkSmart.Web.Models.ParkingLocation", b =>
+                {
+                    b.HasOne("ParkSmart.Web.Models.ApplicationUser", "OperatorUser")
+                        .WithMany()
+                        .HasForeignKey("OperatorUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.Navigation("OperatorUser");
+                });
+
+            modelBuilder.Entity("ParkSmart.Web.Models.Level", b =>
+                {
+                    b.HasOne("ParkSmart.Web.Models.ParkingLocation", "ParkingLocation")
+                        .WithMany("Levels")
+                        .HasForeignKey("ParkingLocationId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("ParkingLocation");
+                });
+
+            modelBuilder.Entity("ParkSmart.Web.Models.EntryExitLog", b =>
+                {
+                    b.HasOne("ParkSmart.Web.Models.Booking", "Booking")
+                        .WithOne("EntryExitLog")
+                        .HasForeignKey("ParkSmart.Web.Models.EntryExitLog", "BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ParkSmart.Web.Models.ApplicationUser", "OperatorUser")
+                        .WithMany()
+                        .HasForeignKey("OperatorUserId")
+                        .OnDelete(DeleteBehavior.SetNull);
+
+                    b.HasOne("ParkSmart.Web.Models.ParkingSlot", "ParkingSlot")
+                        .WithMany()
+                        .HasForeignKey("ParkingSlotId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("ParkSmart.Web.Models.Vehicle", "Vehicle")
+                        .WithMany()
+                        .HasForeignKey("VehicleId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+
+                    b.Navigation("OperatorUser");
+
+                    b.Navigation("ParkingSlot");
+
+                    b.Navigation("Vehicle");
+                });
+
+            modelBuilder.Entity("ParkSmart.Web.Models.Payment", b =>
+                {
+                    b.HasOne("ParkSmart.Web.Models.Booking", "Booking")
+                        .WithOne("Payment")
+                        .HasForeignKey("ParkSmart.Web.Models.Payment", "BookingId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("ParkSmart.Web.Models.ApplicationUser", "User")
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("Booking");
+
+                    b.Navigation("User");
+                });
+
             modelBuilder.Entity("ParkSmart.Web.Models.ParkingSlot", b =>
                 {
+                    b.HasOne("ParkSmart.Web.Models.Level", "Level")
+                        .WithMany("Slots")
+                        .HasForeignKey("LevelId")
+                        .OnDelete(DeleteBehavior.NoAction);
+
                     b.HasOne("ParkSmart.Web.Models.ParkingLocation", "ParkingLocation")
                         .WithMany("Slots")
                         .HasForeignKey("ParkingLocationId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
+
+                    b.Navigation("Level");
 
                     b.Navigation("ParkingLocation");
                 });
@@ -523,8 +777,22 @@ namespace ParkSmart.Web.Data.Migrations
                     b.Navigation("Vehicles");
                 });
 
+            modelBuilder.Entity("ParkSmart.Web.Models.Booking", b =>
+                {
+                    b.Navigation("EntryExitLog");
+
+                    b.Navigation("Payment");
+                });
+
+            modelBuilder.Entity("ParkSmart.Web.Models.Level", b =>
+                {
+                    b.Navigation("Slots");
+                });
+
             modelBuilder.Entity("ParkSmart.Web.Models.ParkingLocation", b =>
                 {
+                    b.Navigation("Levels");
+
                     b.Navigation("Slots");
                 });
 

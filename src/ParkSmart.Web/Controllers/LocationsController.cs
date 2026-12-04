@@ -11,44 +11,25 @@ public class LocationsController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly IBookingService _bookingService;
+    private readonly ILotService _lotService;
 
-    public LocationsController(ApplicationDbContext db, IBookingService bookingService)
+    public LocationsController(ApplicationDbContext db, IBookingService bookingService, ILotService lotService)
     {
         _db = db;
         _bookingService = bookingService;
+        _lotService = lotService;
     }
 
     [HttpGet]
     public async Task<IActionResult> Index(string? query, ParkingType? type, decimal? maxPrice, CancellationToken ct)
     {
-        var locationsQuery = _db.ParkingLocations
-            .Where(l => l.IsActive)
-            .Include(l => l.Slots)
-            .AsNoTracking()
-            .AsQueryable();
+        var lots = await _lotService.SearchLotsAsync(query, type, maxPrice, ct);
+        var items = new List<LocationCardItem>(lots.Count);
 
-        if (!string.IsNullOrWhiteSpace(query))
+        foreach (var l in lots)
         {
-            var term = query.Trim().ToLower();
-            locationsQuery = locationsQuery.Where(l =>
-                l.Name.ToLower().Contains(term) ||
-                l.Address.ToLower().Contains(term) ||
-                l.Facilities.ToLower().Contains(term));
-        }
-
-        if (type.HasValue)
-        {
-            locationsQuery = locationsQuery.Where(l => l.ParkingType == type.Value);
-        }
-
-        if (maxPrice.HasValue && maxPrice.Value > 0)
-        {
-            locationsQuery = locationsQuery.Where(l => l.PricePerHour <= maxPrice.Value);
-        }
-
-        var items = await locationsQuery
-            .OrderBy(l => l.Name)
-            .Select(l => new LocationCardItem
+            var cachedFree = await _lotService.GetFreeSlotCountAsync(l.Id, ct);
+            items.Add(new LocationCardItem
             {
                 Id = l.Id,
                 Name = l.Name,
@@ -59,10 +40,10 @@ public class LocationsController : Controller
                 PricePerHour = l.PricePerHour,
                 Facilities = l.Facilities,
                 TotalSlots = l.Slots.Count,
-                AvailableSlots = l.Slots.Count(s => s.Status == SlotStatus.Available),
+                AvailableSlots = cachedFree.FreeSlots,
                 MaintenanceSlots = l.Slots.Count(s => s.Status == SlotStatus.Maintenance)
-            })
-            .ToListAsync(ct);
+            });
+        }
 
         return View(new LocationListViewModel
         {

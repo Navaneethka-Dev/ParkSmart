@@ -1,0 +1,153 @@
+@model AgentBookingViewModel
+@{
+    ViewData["Title"] = "AI Slot Booking Agent";
+}
+
+<div class="container py-5">
+    <div class="row g-4">
+        <div class="col-lg-6">
+            <div class="ps-card p-4 p-md-5">
+                <span class="badge bg-primary-subtle text-primary mb-2">M4 Smart Mobility Assistant</span>
+                <h2 class="fw-bold mb-1">ParkSmart AI Slot Agent</h2>
+                <p class="text-muted small mb-4">Tell the agent your destination and time window—it ranks nearby hubs, checks cached free-slot availability, picks the optimal bay, and books it automatically.</p>
+
+                <div class="d-flex flex-wrap gap-1 mb-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('Destination').value='Coimbatore Airport'">Airport</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('Destination').value='SKCT Campus'">SKCT Campus</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('Destination').value='Brookefields Mall'">Brookefields Mall</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('Destination').value='TIDEL Park IT Hub'">TIDEL Park</button>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" onclick="document.getElementById('Destination').value='Railway Station'">Railway Station</button>
+                </div>
+
+                <form asp-action="Index" method="post">
+                    <input type="hidden" asp-for="ClientTimezoneOffsetMinutes" />
+                    <div asp-validation-summary="ModelOnly" class="alert alert-danger small"></div>
+
+                    <div class="mb-3">
+                        <label asp-for="Destination" class="form-label fw-semibold"></label>
+                        <input asp-for="Destination" class="form-control" placeholder="e.g. Coimbatore Airport, SKCT, Brookefields Mall..." />
+                        <span asp-validation-for="Destination" class="text-danger small"></span>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="StartTimeLocal" class="form-label fw-semibold"></label>
+                            <input asp-for="StartTimeLocal" type="datetime-local" value="@Model.StartTimeLocal.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="EndTimeLocal" class="form-label fw-semibold"></label>
+                            <input asp-for="EndTimeLocal" type="datetime-local" value="@Model.EndTimeLocal.ToString("yyyy-MM-ddTHH:mm")" class="form-control" />
+                        </div>
+                    </div>
+
+                    <div class="row g-3 mb-3">
+                        <div class="col-md-6">
+                            <label asp-for="VehicleId" class="form-label fw-semibold"></label>
+                            @if (Model.UserVehicles.Any())
+                            {
+                                <select asp-for="VehicleId" class="form-select">
+                                    @foreach (var v in Model.UserVehicles)
+                                    {
+                                        <option value="@v.Id">@v.VehicleNumber (@v.VehicleModel)</option>
+                                    }
+                                </select>
+                            }
+                            else
+                            {
+                                <div class="alert alert-warning small mb-0">
+                                    Please <a asp-controller="Vehicles" asp-action="Create">add a vehicle</a> first.
+                                </div>
+                            }
+                        </div>
+                        <div class="col-md-6">
+                            <label asp-for="PreferredSlotType" class="form-label fw-semibold"></label>
+                            <select asp-for="PreferredSlotType" class="form-select" asp-items="Html.GetEnumSelectList<SlotType>()">
+                                <option value="">Any Best Slot</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="d-flex flex-wrap gap-4 mb-4">
+                        <div class="form-check form-switch">
+                            <input asp-for="AutoBook" class="form-check-input" />
+                            <label asp-for="AutoBook" class="form-check-label small fw-semibold">Auto-book best matching slot immediately</label>
+                        </div>
+                        @if (Model.MonthlyPassesEnabled)
+                        {
+                            <div class="form-check form-switch">
+                                <input asp-for="IsMonthlyPass" class="form-check-input" />
+                                <label asp-for="IsMonthlyPass" class="form-check-label small fw-semibold text-success">Apply Monthly Pass (₹0)</label>
+                            </div>
+                        }
+                    </div>
+
+                    <button type="submit" class="btn btn-emerald w-100 py-2" disabled="@(!Model.UserVehicles.Any())">
+                        Find &amp; Book Best Slot
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <div class="col-lg-6">
+            <div class="ps-card p-4 p-md-5 h-100">
+                <h5 class="fw-bold mb-3">Agent Decision &amp; Recommendation</h5>
+                @if (Model.Result is null)
+                {
+                    <p class="text-muted small">Submit a destination and time window on the left to watch the agent evaluate nearby hubs, inspect cached availability, and book your bay.</p>
+                }
+                else
+                {
+                    <div class="alert @(Model.Result.Succeeded ? "alert-success" : "alert-danger")">
+                        <strong>@(Model.Result.Succeeded ? "Success:" : "Notice:")</strong> @Model.Result.Summary
+                    </div>
+
+                    @if (Model.Result.SelectedCandidate is not null)
+                    {
+                        var best = Model.Result.SelectedCandidate;
+                        <div class="p-3 border rounded-4 bg-light mb-3">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <span class="badge bg-success">Selected Match</span>
+                                <span class="small text-muted">~@best.DistanceScoreKm km &middot; Cache: @(best.FreeCountFromCache ? "Redis/Mem Hit" : "DB Refresh")</span>
+                            </div>
+                            <h5 class="fw-bold mb-1">@best.LocationName</h5>
+                            <div class="small text-muted mb-2">@best.LocationAddress</div>
+                            <div class="d-flex justify-content-between small fw-semibold">
+                                <span>Slot @best.SlotNumber (@best.FloorOrZone &middot; @best.SlotType)</span>
+                                <span class="text-success">Est. ₹@best.EstimatedAmount.ToString("0.00")</span>
+                            </div>
+                        </div>
+                    }
+
+                    @if (Model.Result.ConfirmedBooking is not null)
+                    {
+                        <div class="d-flex gap-2 mb-4">
+                            <a asp-controller="Bookings" asp-action="Confirmation" asp-route-id="@Model.Result.ConfirmedBooking.Id" class="btn btn-navy btn-sm">View Confirmation Receipt</a>
+                            <a asp-controller="Bookings" asp-action="Index" class="btn btn-outline-primary btn-sm">My Bookings</a>
+                        </div>
+                    }
+
+                    @if (Model.Result.AlternativeCandidates is { Count: > 0 })
+                    {
+                        <h6 class="fw-bold text-muted small text-uppercase mt-3">Nearby Alternatives</h6>
+                        <div class="d-grid gap-2">
+                            @foreach (var alt in Model.Result.AlternativeCandidates)
+                            {
+                                <div class="p-2 border rounded-3 d-flex justify-content-between align-items-center small">
+                                    <div>
+                                        <strong>@alt.LocationName</strong> &middot; Slot @alt.SlotNumber (@alt.SlotType)
+                                        <div class="text-muted">~@alt.DistanceScoreKm km away</div>
+                                    </div>
+                                    <a asp-controller="Bookings" asp-action="Create" asp-route-slotId="@alt.SlotId" class="btn btn-sm btn-outline-dark">Pick</a>
+                                </div>
+                            }
+                        </div>
+                    }
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

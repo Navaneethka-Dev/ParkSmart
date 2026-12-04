@@ -40,6 +40,15 @@
                             <li class="nav-item">
                                 <a class="nav-link" asp-controller="Vehicles" asp-action="Index">My Vehicles</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link text-info" asp-controller="Agent" asp-action="Index">AI Slot Agent</a>
+                            </li>
+                            @if (User.IsInRole(DbSeeder.OperatorRole) || User.IsInRole(DbSeeder.AdminRole))
+                            {
+                                <li class="nav-item">
+                                    <a class="nav-link text-success" asp-controller="Operator" asp-action="Index">Operator Gate</a>
+                                </li>
+                            }
                             @if (User.IsInRole(DbSeeder.AdminRole))
                             {
                                 <li class="nav-item dropdown">

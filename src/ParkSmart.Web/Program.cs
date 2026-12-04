@@ -1,11 +1,21 @@
+using Azure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.FeatureManagement;
 using ParkSmart.Web.Data;
+using ParkSmart.Web.Events;
 using ParkSmart.Web.Models;
 using ParkSmart.Web.Services;
 using Scalar.AspNetCore;
 
 var builder = WebApplication.CreateBuilder(args);
+
+// M3: Load secrets/keys from Azure Key Vault when KeyVault:VaultUri is configured.
+var keyVaultUri = builder.Configuration["KeyVault:VaultUri"];
+if (!string.IsNullOrWhiteSpace(keyVaultUri) && Uri.TryCreate(keyVaultUri, UriKind.Absolute, out var parsedVaultUri))
+{
+    builder.Configuration.AddAzureKeyVault(parsedVaultUri, new DefaultAzureCredential());
+}
 
 var dbProvider = builder.Configuration["DatabaseProvider"] ?? "Sqlite";
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
@@ -22,6 +32,24 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
         options.UseSqlite(connectionString);
     }
 });
+
+// M2: Redis distributed cache for free-slot counts with in-memory fallback when Redis is unconfigured.
+var redisConnection = builder.Configuration["Redis:ConnectionString"];
+if (!string.IsNullOrWhiteSpace(redisConnection))
+{
+    builder.Services.AddStackExchangeRedisCache(options =>
+    {
+        options.Configuration = redisConnection;
+        options.InstanceName = builder.Configuration["Redis:InstanceName"] ?? "ParkSmart_";
+    });
+}
+else
+{
+    builder.Services.AddDistributedMemoryCache();
+}
+
+// M3: Feature flags (e.g., MonthlyPasses).
+builder.Services.AddFeatureManagement();
 
 builder.Services.AddIdentity<ApplicationUser, IdentityRole>(options =>
 {
@@ -51,7 +79,14 @@ builder.Services.ConfigureApplicationCookie(options =>
 });
 
 builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddScoped<ILotService, LotService>();
 builder.Services.AddScoped<IBookingService, BookingService>();
+builder.Services.AddScoped<IBillingService, BillingService>();
+builder.Services.AddScoped<IVehicleEventHandler>(sp => sp.GetRequiredService<IBillingService>());
+builder.Services.AddScoped<IVehicleEventPublisher, VehicleEventPublisher>();
+builder.Services.AddScoped<IEntryExitService, EntryExitService>();
+builder.Services.AddScoped<IAgentBookingService, AgentBookingService>();
+
 builder.Services.AddControllersWithViews();
 builder.Services.AddOpenApi();
 builder.Services.AddHealthChecks();

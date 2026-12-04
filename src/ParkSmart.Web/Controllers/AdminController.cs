@@ -4,6 +4,7 @@ using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ParkSmart.Web.Data;
 using ParkSmart.Web.Models;
+using ParkSmart.Web.Services;
 using ParkSmart.Web.ViewModels;
 
 namespace ParkSmart.Web.Controllers;
@@ -13,11 +14,13 @@ public class AdminController : Controller
 {
     private readonly ApplicationDbContext _db;
     private readonly UserManager<ApplicationUser> _userManager;
+    private readonly ILotService _lotService;
 
-    public AdminController(ApplicationDbContext db, UserManager<ApplicationUser> userManager)
+    public AdminController(ApplicationDbContext db, UserManager<ApplicationUser> userManager, ILotService lotService)
     {
         _db = db;
         _userManager = userManager;
+        _lotService = lotService;
     }
 
     [HttpGet]
@@ -299,6 +302,7 @@ public class AdminController : Controller
 
         slot.Status = status;
         await _db.SaveChangesAsync(ct);
+        await _lotService.InvalidateFreeSlotCacheAsync(slot.ParkingLocationId, ct);
         TempData["SuccessMessage"] = $"Slot {slot.SlotNumber} status changed to {status}.";
         return RedirectToAction(nameof(Slots), new { locationId = slot.ParkingLocationId });
     }

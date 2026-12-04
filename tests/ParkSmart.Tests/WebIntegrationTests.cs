@@ -162,6 +162,36 @@ public class WebIntegrationTests : IClassFixture<WebIntegrationTests.ParkSmartFa
 
         var usersManageResp = await client.GetAsync("/Admin/Users");
         Assert.Equal(HttpStatusCode.OK, usersManageResp.StatusCode);
+
+        var operatorResp = await client.GetAsync("/Operator");
+        Assert.Equal(HttpStatusCode.OK, operatorResp.StatusCode);
+    }
+
+    [Fact]
+    public async Task LotOperator_CanAccessOperatorConsole_CannotAccessAdmin()
+    {
+        using var client = _factory.CreateClient(new WebApplicationFactoryClientOptions
+        {
+            AllowAutoRedirect = true,
+            HandleCookies = true
+        });
+
+        var loginPage = await client.GetStringAsync("/Account/Login");
+        var loginToken = ExtractAntiforgeryToken(loginPage);
+
+        var loginResp = await client.PostAsync("/Account/Login", new FormUrlEncodedContent(new Dictionary<string, string>
+        {
+            ["__RequestVerificationToken"] = loginToken,
+            ["Email"] = "operator@parksmart.local",
+            ["Password"] = "Operator@ParkSmart2026!",
+            ["RememberMe"] = "false"
+        }));
+
+        Assert.Equal(HttpStatusCode.OK, loginResp.StatusCode);
+        Assert.Contains("Lot Operator Console", await loginResp.Content.ReadAsStringAsync());
+
+        var adminBlocked = await client.GetAsync("/Admin");
+        Assert.Equal(HttpStatusCode.Forbidden, adminBlocked.StatusCode);
     }
 
     private static string ExtractAntiforgeryToken(string html)

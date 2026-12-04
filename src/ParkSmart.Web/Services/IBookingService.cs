@@ -7,7 +7,8 @@ public record CreateBookingInput(
     int VehicleId,
     DateTime StartTimeUtc,
     DateTime EndTimeUtc,
-    string? Notes);
+    string? Notes,
+    bool IsMonthlyPass = false);
 
 public record BookingOperationResult(
     bool Succeeded,
@@ -26,4 +27,3 @@ public interface IBookingService
 
     Task<BookingOperationResult> CancelBookingAsync(int bookingId, string userId, bool isAdmin, CancellationToken ct = default);
 }
-

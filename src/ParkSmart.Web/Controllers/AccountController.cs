@@ -103,6 +103,9 @@ public class AccountController : Controller
             if (user is not null && await _userManager.IsInRoleAsync(user, DbSeeder.AdminRole))
                 return RedirectToAction("Index", "Admin");
 
+            if (user is not null && await _userManager.IsInRoleAsync(user, DbSeeder.OperatorRole))
+                return RedirectToAction("Index", "Operator");
+
             return RedirectToAction("Index", "Dashboard");
         }
 

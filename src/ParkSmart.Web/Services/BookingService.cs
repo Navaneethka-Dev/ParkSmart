@@ -1,6 +1,7 @@
 using System.Data;
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.FeatureManagement;
 using ParkSmart.Web.Data;
 using ParkSmart.Web.Models;
 
@@ -14,11 +15,19 @@ public class BookingService : IBookingService
     private static readonly SemaphoreSlim SqliteBookingLock = new(1, 1);
     private readonly ApplicationDbContext _db;
     private readonly TimeProvider _timeProvider;
+    private readonly ILotService? _lotService;
+    private readonly IFeatureManager? _featureManager;
 
-    public BookingService(ApplicationDbContext db, TimeProvider? timeProvider = null)
+    public BookingService(
+        ApplicationDbContext db,
+        TimeProvider? timeProvider = null,
+        ILotService? lotService = null,
+        IFeatureManager? featureManager = null)
     {
         _db = db;
         _timeProvider = timeProvider ?? TimeProvider.System;
+        _lotService = lotService;
+        _featureManager = featureManager;
     }
 
     public (decimal BillableHours, decimal EstimatedAmount) CalculateFee(decimal hourlyRate, DateTime startTimeUtc, DateTime endTimeUtc)
@@ -29,7 +38,6 @@ public class BookingService : IBookingService
             throw new ArgumentException("End time must be after start time.");
 
         var totalMinutes = (endTimeUtc - startTimeUtc).TotalMinutes;
-        // Bill in 30-minute increments with a 1.0-hour minimum charge.
         var halfHours = Math.Ceiling(totalMinutes / 30.0);
         var billableHours = Math.Max(1.0m, (decimal)halfHours * 0.5m);
         var estimatedAmount = Math.Round(billableHours * hourlyRate, 2, MidpointRounding.AwayFromZero);
@@ -125,6 +133,9 @@ public class BookingService : IBookingService
             return new BookingOperationResult(false, "Maximum single booking duration is 30 days.");
         }
 
+        var monthlyPassAllowed = _featureManager is not null && await _featureManager.IsEnabledAsync("MonthlyPasses");
+        var applyMonthlyPass = input.IsMonthlyPass && monthlyPassAllowed;
+
         var isSqlite = _db.Database.IsSqlite();
         if (isSqlite)
         {
@@ -188,7 +199,8 @@ public class BookingService : IBookingService
                 EndTime = input.EndTimeUtc,
                 TotalHours = billableHours,
                 HourlyRate = hourlyRate,
-                EstimatedAmount = estimatedAmount,
+                EstimatedAmount = applyMonthlyPass ? 0m : estimatedAmount,
+                IsMonthlyPass = applyMonthlyPass,
                 Status = BookingStatus.Confirmed,
                 Notes = string.IsNullOrWhiteSpace(input.Notes) ? null : input.Notes.Trim(),
                 CreatedAt = nowUtc
@@ -197,6 +209,11 @@ public class BookingService : IBookingService
             _db.Bookings.Add(booking);
             await _db.SaveChangesAsync(ct);
             await transaction.CommitAsync(ct);
+
+            if (_lotService is not null)
+            {
+                await _lotService.InvalidateFreeSlotCacheAsync(slot.ParkingLocationId, ct);
+            }
 
             return new BookingOperationResult(true, null, booking);
         }
@@ -249,6 +266,12 @@ public class BookingService : IBookingService
         booking.ConcurrencyStamp = Guid.NewGuid();
 
         await _db.SaveChangesAsync(ct);
+
+        if (_lotService is not null && booking.ParkingSlot is not null)
+        {
+            await _lotService.InvalidateFreeSlotCacheAsync(booking.ParkingSlot.ParkingLocationId, ct);
+        }
+
         return new BookingOperationResult(true, null, booking);
     }
 
@@ -263,4 +286,3 @@ public class BookingService : IBookingService
         return $"PK-{nowUtc:yyyyMMdd}-{new string(suffix)}";
     }
 }
-

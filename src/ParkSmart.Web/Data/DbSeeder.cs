@@ -5,11 +5,12 @@ using ParkSmart.Web.Models;
 namespace ParkSmart.Web.Data;
 
 /// <summary>
-/// Seeds roles, initial development accounts, and realistic parking locations, slots, vehicles, and bookings.
+/// Seeds roles (Admin, LotOperator, User), initial development accounts, lots, levels, slots, logs, and payments.
 /// </summary>
 public static class DbSeeder
 {
     public const string AdminRole = "Admin";
+    public const string OperatorRole = "LotOperator";
     public const string UserRole = "User";
 
     public static async Task SeedAsync(IServiceProvider services, IConfiguration configuration, IHostEnvironment environment)
@@ -22,7 +23,7 @@ public static class DbSeeder
 
         await context.Database.MigrateAsync();
 
-        foreach (var roleName in new[] { AdminRole, UserRole })
+        foreach (var roleName in new[] { AdminRole, OperatorRole, UserRole })
         {
             if (!await roleManager.RoleExistsAsync(roleName))
             {
@@ -30,12 +31,14 @@ public static class DbSeeder
             }
         }
 
-        // Seed initial admin/demo users only in Development or when explicitly configured via env vars.
         var adminEmail = configuration["SeedData:AdminEmail"];
         var adminPassword = configuration["SeedData:AdminPassword"];
+        var operatorEmail = configuration["SeedData:OperatorEmail"];
+        var operatorPassword = configuration["SeedData:OperatorPassword"];
         var demoEmail = configuration["SeedData:DemoUserEmail"];
         var demoPassword = configuration["SeedData:DemoUserPassword"];
 
+        ApplicationUser? operatorUser = null;
         ApplicationUser? demoUser = null;
 
         if (!string.IsNullOrWhiteSpace(adminEmail) && !string.IsNullOrWhiteSpace(adminPassword))
@@ -64,6 +67,32 @@ public static class DbSeeder
             }
         }
 
+        if (environment.IsDevelopment() && !string.IsNullOrWhiteSpace(operatorEmail) && !string.IsNullOrWhiteSpace(operatorPassword))
+        {
+            operatorUser = await userManager.FindByEmailAsync(operatorEmail);
+            if (operatorUser is null)
+            {
+                operatorUser = new ApplicationUser
+                {
+                    UserName = operatorEmail,
+                    Email = operatorEmail,
+                    FullName = "Arjun Kumar (Lot Operator)",
+                    EmailConfirmed = true,
+                    PhoneNumber = "+91 98765 11111"
+                };
+                var result = await userManager.CreateAsync(operatorUser, operatorPassword);
+                if (result.Succeeded)
+                {
+                    await userManager.AddToRoleAsync(operatorUser, OperatorRole);
+                    logger.LogInformation("Seeded lot operator account {Email}", operatorEmail);
+                }
+            }
+            else if (!await userManager.IsInRoleAsync(operatorUser, OperatorRole))
+            {
+                await userManager.AddToRoleAsync(operatorUser, OperatorRole);
+            }
+        }
+
         if (environment.IsDevelopment() && !string.IsNullOrWhiteSpace(demoEmail) && !string.IsNullOrWhiteSpace(demoPassword))
         {
             demoUser = await userManager.FindByEmailAsync(demoEmail);
@@ -88,10 +117,22 @@ public static class DbSeeder
 
         if (!await context.ParkingLocations.AnyAsync())
         {
-            var locations = CreateSampleLocations();
+            var locations = CreateSampleLocations(operatorUser?.Id);
             context.ParkingLocations.AddRange(locations);
             await context.SaveChangesAsync();
-            logger.LogInformation("Seeded {Count} sample parking locations and slots", locations.Count);
+
+            // Backfill LevelId on slots now that Level IDs are generated
+            foreach (var loc in locations)
+            {
+                var level1 = loc.Levels.FirstOrDefault(l => l.DisplayOrder == 1);
+                var level2 = loc.Levels.FirstOrDefault(l => l.DisplayOrder == 2);
+                foreach (var slot in loc.Slots)
+                {
+                    slot.LevelId = slot.FloorOrZone.Contains("Level 1") ? level1?.Id : level2?.Id;
+                }
+            }
+            await context.SaveChangesAsync();
+            logger.LogInformation("Seeded {Count} sample parking locations, levels, and slots", locations.Count);
         }
 
         if (environment.IsDevelopment() && demoUser is not null && !await context.Vehicles.AnyAsync(v => v.UserId == demoUser.Id))
@@ -122,42 +163,74 @@ public static class DbSeeder
                 var rate1 = firstSlot.EffectiveHourlyRate;
                 var rate2 = secondSlot.EffectiveHourlyRate;
 
-                context.Bookings.AddRange(
-                    new Booking
-                    {
-                        BookingReference = "PK-20261201-DEMO01",
-                        UserId = demoUser.Id,
-                        ParkingSlotId = firstSlot.Id,
-                        VehicleId = v1.Id,
-                        StartTime = now.AddDays(-2),
-                        EndTime = now.AddDays(-2).AddHours(3),
-                        TotalHours = 3m,
-                        HourlyRate = rate1,
-                        EstimatedAmount = rate1 * 3m,
-                        Status = BookingStatus.Completed,
-                        Notes = "Campus event visit"
-                    },
-                    new Booking
-                    {
-                        BookingReference = "PK-20261203-DEMO02",
-                        UserId = demoUser.Id,
-                        ParkingSlotId = secondSlot.Id,
-                        VehicleId = v2.Id,
-                        StartTime = now.AddHours(4),
-                        EndTime = now.AddHours(7),
-                        TotalHours = 3m,
-                        HourlyRate = rate2,
-                        EstimatedAmount = rate2 * 3m,
-                        Status = BookingStatus.Confirmed,
-                        Notes = "Evening shopping reservation"
-                    }
-                );
+                var completedBooking = new Booking
+                {
+                    BookingReference = "PK-20261201-DEMO01",
+                    UserId = demoUser.Id,
+                    ParkingSlotId = firstSlot.Id,
+                    VehicleId = v1.Id,
+                    StartTime = now.AddDays(-2),
+                    EndTime = now.AddDays(-2).AddHours(3),
+                    TotalHours = 3m,
+                    HourlyRate = rate1,
+                    EstimatedAmount = rate1 * 3m,
+                    Status = BookingStatus.Completed,
+                    Notes = "Campus event visit"
+                };
+
+                var upcomingBooking = new Booking
+                {
+                    BookingReference = "PK-20261203-DEMO02",
+                    UserId = demoUser.Id,
+                    ParkingSlotId = secondSlot.Id,
+                    VehicleId = v2.Id,
+                    StartTime = now.AddHours(4),
+                    EndTime = now.AddHours(7),
+                    TotalHours = 3m,
+                    HourlyRate = rate2,
+                    EstimatedAmount = rate2 * 3m,
+                    Status = BookingStatus.Confirmed,
+                    Notes = "Evening shopping reservation"
+                };
+
+                context.Bookings.AddRange(completedBooking, upcomingBooking);
+                await context.SaveChangesAsync();
+
+                context.EntryExitLogs.Add(new EntryExitLog
+                {
+                    BookingId = completedBooking.Id,
+                    ParkingSlotId = firstSlot.Id,
+                    VehicleId = v1.Id,
+                    OperatorUserId = operatorUser?.Id,
+                    EntryTimeUtc = completedBooking.StartTime,
+                    ExitTimeUtc = completedBooking.EndTime,
+                    GateCode = "GATE-A1",
+                    Status = EntryExitStatus.CheckedOut,
+                    Remarks = "Smooth automated exit"
+                });
+
+                context.Payments.Add(new Payment
+                {
+                    InvoiceNumber = "INV-20261201-DEMO01",
+                    BookingId = completedBooking.Id,
+                    UserId = demoUser.Id,
+                    DurationHours = 3m,
+                    HourlyRate = rate1,
+                    Amount = rate1 * 3m,
+                    IsMonthlyPassApplied = false,
+                    PaymentMethod = PaymentMethod.UPI,
+                    Status = PaymentStatus.Paid,
+                    CalculationSource = "BillingService",
+                    GeneratedAtUtc = completedBooking.EndTime,
+                    PaidAtUtc = completedBooking.EndTime.AddMinutes(2)
+                });
+
                 await context.SaveChangesAsync();
             }
         }
     }
 
-    private static List<ParkingLocation> CreateSampleLocations()
+    private static List<ParkingLocation> CreateSampleLocations(string? operatorUserId)
     {
         var specs = new[]
         {
@@ -170,6 +243,9 @@ public static class DbSeeder
                 Hours = "05:30 AM - 11:30 PM",
                 Price = 40m,
                 Facilities = "CCTV, 24/7 Security, EV Chargers, Covered Roof, Digital Gate",
+                Keywords = "SKCT, College, Campus, Kovaipudur, Kuniyamuthur, IT",
+                Lat = 10.9381,
+                Lon = 76.9355,
                 Prefix = "A",
                 Count = 16
             },
@@ -182,6 +258,9 @@ public static class DbSeeder
                 Hours = "24/7",
                 Price = 60m,
                 Facilities = "CCTV, Elevator Access, Wheelchair Access, Covered Roof, Card & UPI",
+                Keywords = "Brookefields, Mall, Shopping, RS Puram, City Center, Cinema",
+                Lat = 11.0086,
+                Lon = 76.9597,
                 Prefix = "B",
                 Count = 16
             },
@@ -194,6 +273,9 @@ public static class DbSeeder
                 Hours = "24/7",
                 Price = 35m,
                 Facilities = "24/7 Security, Night Lighting, Overnight Allowed, CCTV",
+                Keywords = "Railway Station, Junction, Train, Gopalapuram, Town Hall, Gandhipuram",
+                Lat = 10.9974,
+                Lon = 76.9669,
                 Prefix = "C",
                 Count = 12
             },
@@ -206,6 +288,9 @@ public static class DbSeeder
                 Hours = "06:00 AM - 11:00 PM",
                 Price = 50m,
                 Facilities = "EV Fast Charging, Covered Roof, CCTV, 24/7 Security, Restrooms",
+                Keywords = "TIDEL Park, IT Park, Peelamedu, ELCOT, Hopes, Tech",
+                Lat = 11.0322,
+                Lon = 77.0188,
                 Prefix = "E",
                 Count = 12
             },
@@ -218,6 +303,9 @@ public static class DbSeeder
                 Hours = "24/7",
                 Price = 80m,
                 Facilities = "Valet Service, Covered Roof, 24/7 Security, EV Chargers, Luggage Assist",
+                Keywords = "Airport, Flight, Terminal, Peelamedu, Avinashi Road, Valet",
+                Lat = 11.0300,
+                Lon = 77.0434,
                 Prefix = "V",
                 Count = 12
             }
@@ -236,8 +324,27 @@ public static class DbSeeder
                 TotalSlots = spec.Count,
                 PricePerHour = spec.Price,
                 Facilities = spec.Facilities,
+                AreaKeywords = spec.Keywords,
+                Latitude = spec.Lat,
+                Longitude = spec.Lon,
+                OperatorUserId = operatorUserId,
                 IsActive = true
             };
+
+            loc.Levels.Add(new Level
+            {
+                Name = "Level 1 - Zone A",
+                ZoneCode = "L1-A",
+                DisplayOrder = 1,
+                Description = "Ground / Entry Deck with Accessible & EV Priority Bays"
+            });
+            loc.Levels.Add(new Level
+            {
+                Name = "Level 2 - Zone B",
+                ZoneCode = "L2-B",
+                DisplayOrder = 2,
+                Description = "Upper Deck Standard & Long-Stay Bays"
+            });
 
             for (int i = 1; i <= spec.Count; i++)
             {
@@ -274,4 +381,3 @@ public static class DbSeeder
         return result;
     }
 }
-

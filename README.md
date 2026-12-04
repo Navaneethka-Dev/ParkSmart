@@ -110,3 +110,12 @@ Seeded automatically only when `ASPNETCORE_ENVIRONMENT=Development` via `appsett
 - Scannable QR entry/exit passes and ANPR barrier integration
 - Online payment gateway checkout & PDF tax receipts
 - SignalR live slot occupancy push updates
+
+---
+
+## M1–M4 Architecture Extensions
+- **Roles (`DbSeeder`):** `Admin` (`admin@parksmart.local`), `LotOperator` (`operator@parksmart.local`), `User` (`navaneeth@parksmart.local`).
+- **Gate Operations (`/Operator`):** Check-in confirmed bookings, log gate exit (`VehicleExitedEvent`), generate `Payment` invoices (`dbo.sp_CalculateAndCreateBill` on SQL Server or C# fallback on SQLite), and settle bills.
+- **Redis Free-Slot Caching:** Set `Redis__ConnectionString` to enable `StackExchangeRedis` caching (`LotService.GetFreeSlotCountAsync`); falls back to `AddDistributedMemoryCache` automatically when unset.
+- **Monthly Pass Feature Flag & Key Vault:** Controlled via `FeatureManagement__MonthlyPasses` (`true`/`false`) and `KeyVault__VaultUri`.
+- **AI Slot Agent (`/Agent`, `POST /api/agent/book`):** Finds and reserves the nearest available slot for a destination and time window.

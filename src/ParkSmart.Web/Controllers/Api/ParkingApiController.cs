@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using ParkSmart.Web.Data;
@@ -12,40 +14,59 @@ public class ParkingApiController : ControllerBase
 {
     private readonly ApplicationDbContext _db;
     private readonly IBookingService _bookingService;
+    private readonly ILotService _lotService;
+    private readonly IAgentBookingService _agentService;
+    private readonly UserManager<ApplicationUser> _userManager;
 
-    public ParkingApiController(ApplicationDbContext db, IBookingService bookingService)
+    public ParkingApiController(
+        ApplicationDbContext db,
+        IBookingService bookingService,
+        ILotService lotService,
+        IAgentBookingService agentService,
+        UserManager<ApplicationUser> userManager)
     {
         _db = db;
         _bookingService = bookingService;
+        _lotService = lotService;
+        _agentService = agentService;
+        _userManager = userManager;
     }
 
     [HttpGet("locations")]
     public async Task<IActionResult> GetLocations([FromQuery] string? query, CancellationToken ct)
     {
-        var q = _db.ParkingLocations
-            .Where(l => l.IsActive)
-            .Include(l => l.Slots)
-            .AsNoTracking();
+        var lots = await _lotService.SearchLotsAsync(query, null, null, ct);
+        var results = new List<object>(lots.Count);
 
-        if (!string.IsNullOrWhiteSpace(query))
+        foreach (var l in lots)
         {
-            var term = query.Trim().ToLower();
-            q = q.Where(l => l.Name.ToLower().Contains(term) || l.Address.ToLower().Contains(term));
+            var free = await _lotService.GetFreeSlotCountAsync(l.Id, ct);
+            results.Add(new
+            {
+                l.Id,
+                l.Name,
+                l.Address,
+                ParkingType = l.ParkingType.ToString(),
+                l.OperatingHours,
+                l.PricePerHour,
+                TotalSlots = l.Slots.Count,
+                AvailableSlots = free.FreeSlots,
+                FreeCountFromCache = free.FromCache
+            });
         }
 
-        var items = await q.Select(l => new
-        {
-            l.Id,
-            l.Name,
-            l.Address,
-            ParkingType = l.ParkingType.ToString(),
-            l.OperatingHours,
-            l.PricePerHour,
-            TotalSlots = l.Slots.Count,
-            AvailableSlots = l.Slots.Count(s => s.Status == SlotStatus.Available)
-        }).ToListAsync(ct);
+        return Ok(results);
+    }
 
-        return Ok(items);
+    [HttpGet("lots/{id:int}/free-slots")]
+    public async Task<IActionResult> GetCachedFreeSlots(int id, CancellationToken ct)
+    {
+        var exists = await _db.ParkingLocations.AnyAsync(l => l.Id == id && l.IsActive, ct);
+        if (!exists)
+            return NotFound(new { error = "Parking location not found." });
+
+        var info = await _lotService.GetFreeSlotCountAsync(id, ct);
+        return Ok(info);
     }
 
     [HttpGet("locations/{id:int}/slots")]
@@ -74,6 +95,7 @@ public class ParkingApiController : ControllerBase
             s.Id,
             s.SlotNumber,
             s.FloorOrZone,
+            s.LevelId,
             SlotType = s.SlotType.ToString(),
             Status = s.Status.ToString(),
             IsAvailableForWindow = s.Status == SlotStatus.Available && !unavailable.Contains(s.Id),
@@ -112,5 +134,19 @@ public class ParkingApiController : ControllerBase
             isAvailable = available
         });
     }
-}
 
+    [Authorize]
+    [HttpPost("agent/book")]
+    public async Task<IActionResult> AgentBook([FromBody] AgentBookingRequest request, CancellationToken ct)
+    {
+        var userId = _userManager.GetUserId(User);
+        if (string.IsNullOrEmpty(userId))
+            return Unauthorized();
+
+        var result = await _agentService.FindAndBookAsync(request, userId, ct);
+        if (!result.Succeeded)
+            return BadRequest(result);
+
+        return Ok(result);
+    }
+}
